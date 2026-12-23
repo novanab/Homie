@@ -238,10 +238,8 @@ export default function App() {
   const [ownerTab, setOwnerTab] = useState('overview');
   const [staffTab, setStaffTab] = useState('budget');
   const [showQuickModal, setShowQuickModal] = useState(false);
-  // 'menu' | 'expense' | 'salary' | 'booking'
   const [quickModalMode, setQuickModalMode] = useState('menu');
   const [manageMenuOpen, setManageMenuOpen] = useState(false);
-  // null | 'units' | 'team'
   const [manageMode, setManageMode] = useState(null);
   const [hideAmounts, setHideAmounts] = useState(() => {
     try {
@@ -294,14 +292,14 @@ export default function App() {
   const [expCategory, setExpCategory] = useState('listrik');
   const [expNotes, setExpNotes] = useState('');
 
-  // Forms: Pengeluaran Operasional Owner/Manager (via tombol +)
+  // Forms: Pengeluaran Operasional Owner/Manager
   const [opExpAmount, setOpExpAmount] = useState('');
   const [opExpCategory, setOpExpCategory] = useState('laundry');
   const [opExpDate, setOpExpDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [opExpUnitId, setOpExpUnitId] = useState('');
   const [opExpNotes, setOpExpNotes] = useState('');
 
-  // Forms: Gaji Staff (khusus Owner via tombol +)
+  // Forms: Gaji Staff (khusus Owner)
   const [salaryStaffId, setSalaryStaffId] = useState('');
   const [salaryAmount, setSalaryAmount] = useState('');
   const [salaryDate, setSalaryDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -313,7 +311,7 @@ export default function App() {
   const [topUpNotes, setTopUpNotes] = useState('');
   const [ignoreCarryover, setIgnoreCarryover] = useState(false);
 
-  // Forms: Kelola Tim (di dalam Kelola -> Kelola Tim)
+  // Forms: Kelola Tim
   const [memberUserId, setMemberUserId] = useState('');
   const [memberRole, setMemberRole] = useState('staff');
   const [memberCanViewLedger, setMemberCanViewLedger] = useState(false);
@@ -614,26 +612,117 @@ export default function App() {
     [profilesMap]
   );
 
-  const activeStaffBudget = useMemo(() => {
-    if (!session?.user?.id) return null;
-    return (
-      budgets.find((b) => b.user_id === session.user.id && b.status === 'active') || null
+  // Riwayat pengeluaran khusus milik staf (tidak menampilkan transaksi owner/gaji)
+  const ownStaffLedger = useMemo(() => {
+    if (!session?.user?.id) return [];
+    return ledger.filter(
+      (e) =>
+        e.created_by === session.user.id &&
+        e.entry_type === 'expense' &&
+        e.category !== 'gaji'
     );
+  }, [ledger, session?.user?.id]);
+
+  // Riwayat top-up budget milik staf aktif
+  const ownStaffBudgets = useMemo(() => {
+    if (!session?.user?.id) return [];
+    return budgets.filter((b) => b.user_id === session.user.id);
   }, [budgets, session?.user?.id]);
 
+  const activeStaffBudget = useMemo(() => {
+    if (!session?.user?.id) return null;
+    return ownStaffBudgets.find((b) => b.status === 'active') || ownStaffBudgets[0] || null;
+  }, [ownStaffBudgets, session?.user?.id]);
+
   const staffBudgetSummary = useMemo(() => {
-    if (!activeStaffBudget) return null;
-    const spent = ledger
-      .filter((e) => e.budget_id === activeStaffBudget.id && e.entry_type === 'expense')
-      .reduce((s, e) => s + Number(e.amount || 0), 0);
-    const allocated = Number(activeStaffBudget.allocated_amount || 0);
-    const carryover = Number(activeStaffBudget.carryover_adjustment || 0);
+    if (!activeStaffBudget && ownStaffBudgets.length === 0) return null;
+    const batchStart = activeStaffBudget?.period_start
+      ? new Date(activeStaffBudget.period_start).getTime()
+      : 0;
+    const totalSpent = ownStaffLedger.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const totalAllocated = ownStaffBudgets.reduce(
+      (s, b) => s + Number(b.allocated_amount || 0),
+      0
+    );
+    const cumulativeRemaining = totalAllocated - totalSpent;
+
+    const spent = activeStaffBudget
+      ? ownStaffLedger
+          .filter((e) => {
+            if (e.budget_id === activeStaffBudget.id) return true;
+            if (!e.budget_id && batchStart > 0) {
+              const t = new Date(e.created_at || e.entry_date).getTime();
+              return t >= batchStart;
+            }
+            return false;
+          })
+          .reduce((s, e) => s + Number(e.amount || 0), 0)
+      : 0;
+    const allocated = Number(activeStaffBudget?.allocated_amount || 0);
+    const carryover = Number(activeStaffBudget?.carryover_adjustment || 0);
     const effective = allocated - carryover;
-    const remaining = effective - spent;
+    const remaining = activeStaffBudget ? effective - spent : cumulativeRemaining;
     const ratio = effective > 0 ? remaining / effective : -1;
-    const level = remaining < 0 ? 'over' : ratio <= 0.2 ? 'low' : 'ok';
-    return { allocated, carryover, effective, spent, remaining, level };
-  }, [activeStaffBudget, ledger]);
+    const level =
+      cumulativeRemaining < 0 || remaining < 0 ? 'over' : ratio <= 0.2 ? 'low' : 'ok';
+    return {
+      allocated,
+      carryover,
+      effective,
+      spent,
+      remaining,
+      totalAllocated,
+      totalSpent,
+      cumulativeRemaining,
+      level,
+    };
+  }, [activeStaffBudget, ownStaffBudgets, ownStaffLedger]);
+
+  // Monitoring Petty Cash semua staf untuk Owner / Manager
+  const staffMonitoringRows = useMemo(() => {
+    const staffList = propertyMembers.filter((m) => m.role === 'staff');
+    return staffList.map((m) => {
+      const memberBudgets = budgets.filter((b) => b.user_id === m.user_id);
+      const totalAllocated = memberBudgets.reduce(
+        (s, b) => s + Number(b.allocated_amount || 0),
+        0
+      );
+      const memberExpenses = ledger.filter(
+        (e) =>
+          e.created_by === m.user_id &&
+          e.entry_type === 'expense' &&
+          e.category !== 'gaji'
+      );
+      const totalSpent = memberExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const cumulativeCashOnHand = totalAllocated - totalSpent;
+
+      return {
+        member: m,
+        totalAllocated,
+        totalSpent,
+        cumulativeCashOnHand,
+        topUpCount: memberBudgets.length,
+      };
+    });
+  }, [propertyMembers, budgets, ledger]);
+
+  // Total & rincian Top-Up per staf untuk Card Riwayat Top-Up
+  const staffTopUpSummary = useMemo(() => {
+    const byUser = new Map();
+    let grandTotal = 0;
+
+    budgets.forEach((b) => {
+      const amt = Number(b.allocated_amount || 0);
+      grandTotal += amt;
+      const prev = byUser.get(b.user_id) || { userId: b.user_id, total: 0, count: 0 };
+      prev.total += amt;
+      prev.count += 1;
+      byUser.set(b.user_id, prev);
+    });
+
+    const perStaff = Array.from(byUser.values()).sort((a, b) => b.total - a.total);
+    return { grandTotal, perStaff };
+  }, [budgets]);
 
   const ledgerSummary = useMemo(() => {
     let income = 0;
@@ -1059,10 +1148,7 @@ export default function App() {
     try {
       const staffLabel = salaryStaffId ? getMemberLabel(salaryStaffId) : '';
       const rawNote = salaryNotes.trim();
-      const combinedNotes = [
-        staffLabel ? `Gaji: ${staffLabel}` : 'Gaji Staff',
-        rawNote,
-      ]
+      const combinedNotes = [staffLabel ? `Gaji: ${staffLabel}` : 'Gaji Staff', rawNote]
         .filter(Boolean)
         .join(' • ');
 
@@ -1154,7 +1240,7 @@ export default function App() {
   };
 
   const handleRemoveMember = async (member) => {
-    if (member.user_id === session?.user?.id) {
+    if (member.user_id === session.user.id) {
       return showToast('Tidak bisa menghapus akun owner sendiri.', 'error');
     }
     try {
@@ -1749,7 +1835,6 @@ export default function App() {
 
   const settingsSectionContent = (
     <div className="space-y-3">
-      {/* Info UUID */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -1768,7 +1853,6 @@ export default function App() {
         </button>
       </div>
 
-      {/* Profil: Nama & No. Telepon */}
       <form
         onSubmit={handleSaveProfile}
         className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
@@ -1798,7 +1882,6 @@ export default function App() {
         </button>
       </form>
 
-      {/* Ganti Email */}
       <form
         onSubmit={handleUpdateEmail}
         className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
@@ -1824,7 +1907,6 @@ export default function App() {
         </button>
       </form>
 
-      {/* Preferensi & Sesi */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
         <div className="flex items-center justify-between text-xs">
           <div>
@@ -2005,7 +2087,7 @@ export default function App() {
             <div className="text-[10px] text-slate-400 text-right">Menyinkronkan data...</div>
           )}
 
-          {/* MODE KELOLA UNIT (Eksklusif) */}
+          {/* MODE KELOLA UNIT */}
           {!isStaff && manageMode === 'units' && (
             <div className="space-y-3">
               <form
@@ -2278,7 +2360,7 @@ export default function App() {
             </div>
           )}
 
-          {/* MODE KELOLA TIM (Eksklusif) */}
+          {/* MODE KELOLA TIM */}
           {!isStaff && manageMode === 'team' && teamManageSectionContent}
 
           {!currentProperty && !manageMode && (
@@ -2295,34 +2377,29 @@ export default function App() {
                   <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-lg space-y-3">
                     <div>
                       <div className="text-[11px] text-slate-400">
-                        Sisa Budget Operasional ({currentProperty.name})
+                        Kas Total Operasional ({currentProperty.name})
                       </div>
                       <div className="text-2xl font-extrabold tracking-tight mt-1">
                         {staffBudgetSummary
-                          ? displayMoney(staffBudgetSummary.remaining)
+                          ? displayMoney(staffBudgetSummary.cumulativeRemaining)
                           : 'Rp 0'}
                       </div>
                       {staffBudgetSummary && (
                         <div className="text-[11px] text-slate-400 mt-1">
-                          Top-up: {displayMoney(staffBudgetSummary.allocated)} •{' '}
+                          Total top-up: {displayMoney(staffBudgetSummary.totalAllocated)} •{' '}
                           <span className="text-amber-400">
-                            Terpakai {displayMoney(staffBudgetSummary.spent)}
+                            Total terpakai {displayMoney(staffBudgetSummary.totalSpent)}
                           </span>
                         </div>
                       )}
                     </div>
-                    {staffBudgetSummary && staffBudgetSummary.carryover > 0 && (
-                      <div className="pt-2 border-t border-slate-800 text-[11px] text-rose-400">
-                        Potongan minus batch lalu: -{displayMoney(staffBudgetSummary.carryover)}
-                      </div>
-                    )}
                   </div>
 
                   {staffBudgetSummary?.level === 'over' && (
                     <div className="text-xs bg-rose-50 text-rose-700 border border-rose-200 p-3 rounded-2xl">
-                      Peringatan: budget top-up terlampaui (minus{' '}
-                      {formatRupiah(Math.abs(staffBudgetSummary.remaining))}). Anda tetap bisa
-                      mencatat pengeluaran.
+                      Peringatan: kas operasional minus (
+                      {formatRupiah(Math.abs(staffBudgetSummary.cumulativeRemaining))}). Anda tetap
+                      bisa mencatat pengeluaran.
                     </div>
                   )}
                   {staffBudgetSummary?.level === 'low' && (
@@ -2330,6 +2407,68 @@ export default function App() {
                       Peringatan: sisa budget tinggal 20% atau kurang.
                     </div>
                   )}
+
+                  {/* Riwayat Top-up Petty Cash Staff */}
+                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xs font-bold text-slate-800">Riwayat Top-Up Saya</h2>
+                      <span className="text-[10px] text-slate-400">
+                        {ownStaffBudgets.length} batch
+                      </span>
+                    </div>
+                    {ownStaffBudgets.length === 0 ? (
+                      <p className="text-xs text-slate-400">Belum ada top-up petty cash.</p>
+                    ) : (
+                      <ul className="divide-y divide-slate-100 text-xs max-h-48 overflow-y-auto">
+                        {ownStaffBudgets.map((b) => (
+                          <li key={b.id} className="py-2 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-slate-900 truncate">
+                                {b.notes || 'Top-Up Petty Cash'}
+                              </div>
+                              <div className="text-[10px] text-slate-500">
+                                {formatDate(b.period_start)} • {b.status}
+                              </div>
+                            </div>
+                            <div className="font-bold text-emerald-600 shrink-0">
+                              +{displayMoney(b.allocated_amount)}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  {/* Pengeluaran Saya Terbaru di Home/Budget */}
+                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xs font-bold text-slate-800">Pengeluaran Saya</h2>
+                      <span className="text-[10px] text-slate-400">
+                        {ownStaffLedger.length} item
+                      </span>
+                    </div>
+                    {ownStaffLedger.length === 0 ? (
+                      <p className="text-xs text-slate-400">Belum ada pengeluaran tercatat.</p>
+                    ) : (
+                      <ul className="divide-y divide-slate-100 text-xs max-h-52 overflow-y-auto">
+                        {ownStaffLedger.slice(0, 10).map((e) => (
+                          <li key={e.id} className="py-2 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-semibold capitalize text-slate-900 truncate">
+                                {e.category}
+                              </div>
+                              <div className="text-[10px] text-slate-500 truncate">
+                                {formatDate(e.entry_date)} {e.notes ? `• ${e.notes}` : ''}
+                              </div>
+                            </div>
+                            <div className="font-bold text-rose-600 shrink-0">
+                              -{displayMoney(e.amount)}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -2342,19 +2481,19 @@ export default function App() {
 
                   <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
                     <h2 className="text-xs font-bold text-slate-800">Riwayat Pengeluaran Saya</h2>
-                    {ledger.length === 0 ? (
+                    {ownStaffLedger.length === 0 ? (
                       <p className="text-xs text-slate-400">Belum ada transaksi.</p>
                     ) : (
                       <ul className="divide-y divide-slate-100 text-xs max-h-64 overflow-y-auto">
-                        {ledger.map((e) => (
-                          <li key={e.id} className="py-2 flex justify-between">
-                            <div>
-                              <div className="font-semibold capitalize">{e.category}</div>
-                              <div className="text-[11px] text-slate-500">
+                        {ownStaffLedger.map((e) => (
+                          <li key={e.id} className="py-2 flex justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-semibold capitalize truncate">{e.category}</div>
+                              <div className="text-[11px] text-slate-500 truncate">
                                 {formatDate(e.entry_date)} {e.notes ? `• ${e.notes}` : ''}
                               </div>
                             </div>
-                            <div className="font-bold text-rose-600">
+                            <div className="font-bold text-rose-600 shrink-0">
                               -{displayMoney(e.amount)}
                             </div>
                           </li>
@@ -2445,57 +2584,159 @@ export default function App() {
 
               {ownerTab === 'budget' &&
                 (canManageBudget ? (
-                  <form
-                    onSubmit={handleTopUp}
-                    className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
-                  >
-                    <h2 className="text-xs font-bold text-slate-800">Top-Up Budget Staff</h2>
-                    {activeStaffMembers.length > 0 ? (
-                      <select
-                        value={topUpStaffId}
-                        onChange={(e) => setTopUpStaffId(e.target.value)}
+                  <div className="space-y-3">
+                    <form
+                      onSubmit={handleTopUp}
+                      className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
+                    >
+                      <h2 className="text-xs font-bold text-slate-800">Top-Up Budget Staff</h2>
+                      {activeStaffMembers.length > 0 ? (
+                        <select
+                          value={topUpStaffId}
+                          onChange={(e) => setTopUpStaffId(e.target.value)}
+                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                        >
+                          {activeStaffMembers.map((m) => (
+                            <option key={m.user_id} value={m.user_id}>
+                              {getMemberLabel(m.user_id)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          value={topUpStaffId}
+                          onChange={(e) => setTopUpStaffId(e.target.value)}
+                          placeholder="UUID user_id staff"
+                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs"
+                        />
+                      )}
+                      <input
+                        type="number"
+                        min="1"
+                        value={topUpAmount}
+                        onChange={(e) => setTopUpAmount(e.target.value)}
+                        placeholder="Nominal top-up (Rp)"
                         className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
-                      >
-                        {activeStaffMembers.map((m) => (
-                          <option key={m.user_id} value={m.user_id}>
-                            {getMemberLabel(m.user_id)}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        value={topUpStaffId}
-                        onChange={(e) => setTopUpStaffId(e.target.value)}
-                        placeholder="UUID user_id staff"
-                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs"
                       />
-                    )}
-                    <input
-                      type="number"
-                      min="1"
-                      value={topUpAmount}
-                      onChange={(e) => setTopUpAmount(e.target.value)}
-                      placeholder="Nominal top-up (Rp)"
-                      className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
-                    />
-                    <input
-                      value={topUpNotes}
-                      onChange={(e) => setTopUpNotes(e.target.value)}
-                      placeholder="Catatan (mis. Transfer BCA #1)"
-                      className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
-                    />
-                    <label className="flex items-center gap-2 text-xs text-slate-600">
                       <input
-                        type="checkbox"
-                        checked={ignoreCarryover}
-                        onChange={(e) => setIgnoreCarryover(e.target.checked)}
+                        value={topUpNotes}
+                        onChange={(e) => setTopUpNotes(e.target.value)}
+                        placeholder="Catatan (mis. Transfer BCA #1)"
+                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
                       />
-                      Abaikan potongan minus dari batch sebelumnya
-                    </label>
-                    <button className="w-full bg-emerald-600 text-white rounded-xl py-2.5 text-xs font-bold">
-                      Kirim Top-Up
-                    </button>
-                  </form>
+                      <label className="flex items-center gap-2 text-xs text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={ignoreCarryover}
+                          onChange={(e) => setIgnoreCarryover(e.target.checked)}
+                        />
+                        Abaikan potongan minus dari batch sebelumnya
+                      </label>
+                      <button className="w-full bg-emerald-600 text-white rounded-xl py-2.5 text-xs font-bold">
+                        Kirim Top-Up
+                      </button>
+                    </form>
+
+                    {/* Monitoring Petty Cash Staff: fokus Kas Total & Total Terpakai */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-xs font-bold text-slate-800">
+                          Monitoring Petty Cash Staff
+                        </h2>
+                        <span className="text-[10px] text-slate-400">
+                          {staffMonitoringRows.length} staf
+                        </span>
+                      </div>
+                      {staffMonitoringRows.length === 0 ? (
+                        <p className="text-xs text-slate-400">Belum ada anggota staff.</p>
+                      ) : (
+                        <ul className="divide-y divide-slate-100 text-xs space-y-2">
+                          {staffMonitoringRows.map((row) => (
+                            <li key={row.member.id} className="pt-2 first:pt-0 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="font-bold text-slate-900 truncate">
+                                  {getMemberLabel(row.member.user_id)}
+                                </div>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                    row.cumulativeCashOnHand < 0
+                                      ? 'bg-rose-50 text-rose-700'
+                                      : 'bg-emerald-50 text-emerald-700'
+                                  }`}
+                                >
+                                  Kas Total: {displayMoney(row.cumulativeCashOnHand)}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                Total terpakai: {displayMoney(row.totalSpent)}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    {/* Riwayat Top-Up: Total Top-Up + Rincian per Staf (jika > 1 staf) + Daftar Transaksi */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h2 className="text-xs font-bold text-slate-800">Riwayat Top-Up</h2>
+                          <div className="text-[10px] text-slate-400">
+                            {budgets.length} transaksi
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0">
+                          Total: {displayMoney(staffTopUpSummary.grandTotal)}
+                        </span>
+                      </div>
+
+                      {staffTopUpSummary.perStaff.length > 1 && (
+                        <div className="bg-slate-50 rounded-xl border border-slate-100 p-2.5 space-y-1.5">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Rincian per Staf
+                          </div>
+                          <ul className="space-y-1 text-[11px]">
+                            {staffTopUpSummary.perStaff.map((item) => (
+                              <li
+                                key={item.userId}
+                                className="flex items-center justify-between gap-2"
+                              >
+                                <span className="text-slate-700 truncate">
+                                  {getMemberLabel(item.userId)} ({item.count}x)
+                                </span>
+                                <span className="font-bold text-slate-900 shrink-0">
+                                  {displayMoney(item.total)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {budgets.length === 0 ? (
+                        <p className="text-xs text-slate-400">Belum ada riwayat top-up.</p>
+                      ) : (
+                        <ul className="divide-y divide-slate-100 text-xs max-h-56 overflow-y-auto">
+                          {budgets.map((b) => (
+                            <li key={b.id} className="py-2 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="font-semibold text-slate-900 truncate">
+                                  {getMemberLabel(b.user_id)}
+                                </div>
+                                <div className="text-[10px] text-slate-500 truncate">
+                                  {formatDate(b.period_start)} • {b.status}
+                                  {b.notes ? ` • ${b.notes}` : ''}
+                                </div>
+                              </div>
+                              <div className="font-bold text-emerald-600 shrink-0">
+                                +{displayMoney(b.allocated_amount)}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-4 text-xs text-slate-500">
                     Akun Anda tidak memiliki izin mengelola budget staff.
