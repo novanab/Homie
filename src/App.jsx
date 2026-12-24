@@ -221,6 +221,15 @@ const formatDate = (d) => {
   }
 };
 
+const getYearMonthKey = (rawDate) => {
+  if (!rawDate) return null;
+  const dt = new Date(rawDate);
+  if (Number.isNaN(dt.getTime())) return null;
+  const year = dt.getFullYear();
+  const month = String(dt.getMonth() + 1).padStart(2, '0');
+  return { year: String(year), monthKey: `${year}-${month}` };
+};
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -635,48 +644,41 @@ export default function App() {
   }, [ownStaffBudgets, session?.user?.id]);
 
   const staffBudgetSummary = useMemo(() => {
-    if (!activeStaffBudget && ownStaffBudgets.length === 0) return null;
-    const batchStart = activeStaffBudget?.period_start
-      ? new Date(activeStaffBudget.period_start).getTime()
-      : 0;
-    const totalSpent = ownStaffLedger.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const now = new Date();
+    const currentYear = String(now.getFullYear());
+    const currentMonthKey = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
     const totalAllocated = ownStaffBudgets.reduce(
       (s, b) => s + Number(b.allocated_amount || 0),
       0
     );
-    const cumulativeRemaining = totalAllocated - totalSpent;
 
-    const spent = activeStaffBudget
-      ? ownStaffLedger
-          .filter((e) => {
-            if (e.budget_id === activeStaffBudget.id) return true;
-            if (!e.budget_id && batchStart > 0) {
-              const t = new Date(e.created_at || e.entry_date).getTime();
-              return t >= batchStart;
-            }
-            return false;
-          })
-          .reduce((s, e) => s + Number(e.amount || 0), 0)
-      : 0;
-    const allocated = Number(activeStaffBudget?.allocated_amount || 0);
-    const carryover = Number(activeStaffBudget?.carryover_adjustment || 0);
-    const effective = allocated - carryover;
-    const remaining = activeStaffBudget ? effective - spent : cumulativeRemaining;
-    const ratio = effective > 0 ? remaining / effective : -1;
-    const level =
-      cumulativeRemaining < 0 || remaining < 0 ? 'over' : ratio <= 0.2 ? 'low' : 'ok';
+    let totalSpent = 0;
+    let monthlySpent = 0;
+    let yearlySpent = 0;
+
+    ownStaffLedger.forEach((e) => {
+      const amt = Number(e.amount || 0);
+      totalSpent += amt;
+      const key = getYearMonthKey(e.entry_date || e.created_at);
+      if (key?.year === currentYear) yearlySpent += amt;
+      if (key?.monthKey === currentMonthKey) monthlySpent += amt;
+    });
+
+    const cumulativeCash = totalAllocated - totalSpent;
+    const level = cumulativeCash < 0 ? 'over' : 'ok';
+
     return {
-      allocated,
-      carryover,
-      effective,
-      spent,
-      remaining,
       totalAllocated,
       totalSpent,
-      cumulativeRemaining,
+      monthlySpent,
+      yearlySpent,
+      expenseCount: ownStaffLedger.length,
+      cumulativeCash,
+      currentYear,
       level,
     };
-  }, [activeStaffBudget, ownStaffBudgets, ownStaffLedger]);
+  }, [ownStaffBudgets, ownStaffLedger]);
 
   // Monitoring Petty Cash semua staf untuk Owner / Manager
   const staffMonitoringRows = useMemo(() => {
@@ -1092,6 +1094,7 @@ export default function App() {
     e.preventDefault();
     const amount = Number(expAmount);
     if (!currentProperty || !session?.user?.id || !(amount > 0)) return;
+    const todayIso = new Date().toISOString().slice(0, 10);
     try {
       const { error } = await supabase.from('ledger_entries').insert({
         property_id: currentProperty.id,
@@ -1099,6 +1102,7 @@ export default function App() {
         entry_type: 'expense',
         category: expCategory,
         amount,
+        entry_date: todayIso,
         notes: expNotes.trim(),
         created_by: session.user.id,
       });
@@ -2377,36 +2381,49 @@ export default function App() {
                   <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-lg space-y-3">
                     <div>
                       <div className="text-[11px] text-slate-400">
-                        Kas Total Operasional ({currentProperty.name})
+                        Kas Total ({currentProperty.name})
                       </div>
                       <div className="text-2xl font-extrabold tracking-tight mt-1">
-                        {staffBudgetSummary
-                          ? displayMoney(staffBudgetSummary.cumulativeRemaining)
-                          : 'Rp 0'}
+                        {displayMoney(staffBudgetSummary.cumulativeCash)}
                       </div>
-                      {staffBudgetSummary && (
-                        <div className="text-[11px] text-slate-400 mt-1">
-                          Total top-up: {displayMoney(staffBudgetSummary.totalAllocated)} •{' '}
-                          <span className="text-amber-400">
-                            Total terpakai {displayMoney(staffBudgetSummary.totalSpent)}
-                          </span>
-                        </div>
-                      )}
+                      <div className="text-[11px] text-slate-400 mt-1">
+                        Total top-up: {displayMoney(staffBudgetSummary.totalAllocated)} •{' '}
+                        <span className="text-amber-400">
+                          Bulan ini: {displayMoney(staffBudgetSummary.monthlySpent)}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  {staffBudgetSummary?.level === 'over' && (
+                  {staffBudgetSummary.level === 'over' && (
                     <div className="text-xs bg-rose-50 text-rose-700 border border-rose-200 p-3 rounded-2xl">
-                      Peringatan: kas operasional minus (
-                      {formatRupiah(Math.abs(staffBudgetSummary.cumulativeRemaining))}). Anda tetap
+                      Peringatan: kas total minus (
+                      {formatRupiah(Math.abs(staffBudgetSummary.cumulativeCash))}). Anda tetap
                       bisa mencatat pengeluaran.
                     </div>
                   )}
-                  {staffBudgetSummary?.level === 'low' && (
-                    <div className="text-xs bg-amber-50 text-amber-800 border border-amber-200 p-3 rounded-2xl">
-                      Peringatan: sisa budget tinggal 20% atau kurang.
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
+                      <div className="text-[11px] text-slate-500">
+                        Pengeluaran Tahun {staffBudgetSummary.currentYear}
+                      </div>
+                      <div className="text-base font-extrabold text-slate-900 mt-0.5">
+                        {displayMoney(staffBudgetSummary.yearlySpent)}
+                      </div>
                     </div>
-                  )}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
+                      <div className="text-[11px] text-slate-500">
+                        Seluruh Pengeluaran Dikelola
+                      </div>
+                      <div className="text-base font-extrabold text-slate-900 mt-0.5">
+                        {displayMoney(staffBudgetSummary.totalSpent)}
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">
+                        {staffBudgetSummary.expenseCount} transaksi
+                      </div>
+                    </div>
+                  </div>
 
                   {/* Riwayat Top-up Petty Cash Staff */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
@@ -2438,37 +2455,6 @@ export default function App() {
                       </ul>
                     )}
                   </div>
-
-                  {/* Pengeluaran Saya Terbaru di Home/Budget */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-xs font-bold text-slate-800">Pengeluaran Saya</h2>
-                      <span className="text-[10px] text-slate-400">
-                        {ownStaffLedger.length} item
-                      </span>
-                    </div>
-                    {ownStaffLedger.length === 0 ? (
-                      <p className="text-xs text-slate-400">Belum ada pengeluaran tercatat.</p>
-                    ) : (
-                      <ul className="divide-y divide-slate-100 text-xs max-h-52 overflow-y-auto">
-                        {ownStaffLedger.slice(0, 10).map((e) => (
-                          <li key={e.id} className="py-2 flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="font-semibold capitalize text-slate-900 truncate">
-                                {e.category}
-                              </div>
-                              <div className="text-[10px] text-slate-500 truncate">
-                                {formatDate(e.entry_date)} {e.notes ? `• ${e.notes}` : ''}
-                              </div>
-                            </div>
-                            <div className="font-bold text-rose-600 shrink-0">
-                              -{displayMoney(e.amount)}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
                 </div>
               )}
 
@@ -2490,7 +2476,8 @@ export default function App() {
                             <div className="min-w-0">
                               <div className="font-semibold capitalize truncate">{e.category}</div>
                               <div className="text-[11px] text-slate-500 truncate">
-                                {formatDate(e.entry_date)} {e.notes ? `• ${e.notes}` : ''}
+                                {formatDate(e.entry_date || e.created_at)}{' '}
+                                {e.notes ? `• ${e.notes}` : ''}
                               </div>
                             </div>
                             <div className="font-bold text-rose-600 shrink-0">
