@@ -1633,43 +1633,38 @@ export default function App() {
         />
       </div>
 
-      <div className="space-y-1">
-        <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden divide-x divide-slate-200">
-          <button
-            type="button"
-            onClick={() => setDatePickerOpen(true)}
-            className="px-3 py-2 text-left hover:bg-slate-100 transition"
-          >
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              {isKostProperty ? 'Mulai sewa' : 'Check-in'}
-            </div>
-            <div className="text-sm font-medium text-slate-900 mt-0.5 truncate">
-              {checkIn ? formatDate(checkIn) : 'Pilih tanggal'}
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setDatePickerOpen(true)}
-            className="px-3 py-2 text-left hover:bg-slate-100 transition"
-          >
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              {isKostProperty ? 'Selesai kontrak' : 'Check-out'}
-            </div>
-            <div
-              className={`text-sm font-medium mt-0.5 truncate ${
-                checkOut ? 'text-slate-900' : 'text-slate-400'
-              }`}
-            >
-              {checkOut ? formatDate(checkOut) : 'Pilih tanggal'}
-            </div>
-          </button>
-        </div>
-        {checkIn && checkOut && !isKostProperty && (
-          <div className="text-[11px] text-slate-500 px-1">
-            Durasi: <b className="text-slate-800">{diffNights(checkIn, checkOut)} malam</b>
+      {/* Satu tombol Tgl Reservasi (buka AirbnbDateRangePicker) */}
+      <button
+        type="button"
+        onClick={() => setDatePickerOpen(true)}
+        className="w-full rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2"
+      >
+        <div className="min-w-0">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            {isKostProperty ? 'Periode Sewa' : 'Tgl Reservasi'}
           </div>
+          <div
+            className={`text-sm font-medium mt-0.5 truncate ${
+              checkIn && checkOut ? 'text-slate-900' : 'text-slate-500'
+            }`}
+          >
+            {checkIn && checkOut
+              ? `${formatDate(checkIn)} – ${formatDate(checkOut)}`
+              : checkIn
+                ? `${formatDate(checkIn)} – Pilih tgl selesai`
+                : isKostProperty
+                  ? 'Pilih tanggal mulai – selesai'
+                  : 'Pilih tanggal check-in – check-out'}
+          </div>
+        </div>
+        {checkIn && checkOut && !isKostProperty ? (
+          <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold shrink-0">
+            {diffNights(checkIn, checkOut)} mlm
+          </span>
+        ) : (
+          <Icons.Calendar size={16} className="text-slate-400 shrink-0" />
         )}
-      </div>
+      </button>
 
       <div className="grid grid-cols-2 gap-2">
         <input
