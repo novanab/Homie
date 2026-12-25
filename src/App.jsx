@@ -221,6 +221,35 @@ const formatDate = (d) => {
   }
 };
 
+const toIsoDate = (dateObj) => {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const diffNights = (startIso, endIso) => {
+  if (!startIso || !endIso) return 0;
+  const a = new Date(`${startIso}T00:00:00`);
+  const b = new Date(`${endIso}T00:00:00`);
+  const ms = b - a;
+  return ms > 0 ? Math.round(ms / 86400000) : 0;
+};
+
+const formatShortDateId = (iso) => {
+  if (!iso) return '-';
+  try {
+    return new Intl.DateTimeFormat('id-ID', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(`${iso}T00:00:00`));
+  } catch {
+    return iso;
+  }
+};
+
 const getYearMonthKey = (rawDate) => {
   if (!rawDate) return null;
   const dt = new Date(rawDate);
@@ -229,6 +258,227 @@ const getYearMonthKey = (rawDate) => {
   const month = String(dt.getMonth() + 1).padStart(2, '0');
   return { year: String(year), monthKey: `${year}-${month}` };
 };
+
+function AirbnbDateRangePicker({
+  open,
+  onClose,
+  checkIn,
+  checkOut,
+  onSave,
+  bookedRanges = [],
+  baseRate = 0,
+  isKost = false,
+}) {
+  const [draftIn, setDraftIn] = useState(checkIn || '');
+  const [draftOut, setDraftOut] = useState(checkOut || '');
+  const [rangeError, setRangeError] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setDraftIn(checkIn || '');
+      setDraftOut(checkOut || '');
+      setRangeError('');
+    }
+  }, [open, checkIn, checkOut]);
+
+  const months = useMemo(() => {
+    const start = new Date();
+    start.setDate(1);
+    return Array.from({ length: 12 }, (_, idx) => {
+      const dt = new Date(start.getFullYear(), start.getMonth() + idx, 1);
+      const year = dt.getFullYear();
+      const month = dt.getMonth();
+      const firstDay = dt.getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const label = new Intl.DateTimeFormat('id-ID', {
+        month: 'long',
+        year: 'numeric',
+      }).format(dt);
+      return { key: `${year}-${month}`, year, month, firstDay, daysInMonth, label };
+    });
+  }, []);
+
+  if (!open) return null;
+
+  const isDateBooked = (iso) =>
+    bookedRanges.some((b) => iso >= b.check_in && iso < b.check_out);
+
+  const hasOverlapInRange = (startIso, endIso) =>
+    bookedRanges.some((b) => b.check_in < endIso && b.check_out > startIso);
+
+  const handleDayClick = (iso) => {
+    setRangeError('');
+    if (!draftIn || (draftIn && draftOut)) {
+      if (isDateBooked(iso)) {
+        setRangeError('Tanggal tersebut sudah terisi reservasi.');
+        return;
+      }
+      setDraftIn(iso);
+      setDraftOut('');
+      return;
+    }
+
+    if (iso <= draftIn) {
+      if (isDateBooked(iso)) {
+        setRangeError('Tanggal tersebut sudah terisi reservasi.');
+        return;
+      }
+      setDraftIn(iso);
+      setDraftOut('');
+      return;
+    }
+
+    if (hasOverlapInRange(draftIn, iso)) {
+      setRangeError('Rentang melewati tanggal yang sudah terisi.');
+      return;
+    }
+    setDraftOut(iso);
+  };
+
+  const nights = diffNights(draftIn, draftOut);
+  const estTotal = !isKost && nights > 0 && baseRate > 0 ? nights * baseRate : 0;
+  const dayNames = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
+        <div className="px-5 pt-4 pb-3 border-b border-slate-100">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-700"
+              aria-label="Tutup"
+            >
+              <Icons.X size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDraftIn('');
+                setDraftOut('');
+                setRangeError('');
+              }}
+              className="text-xs font-semibold text-slate-700 underline underline-offset-2"
+            >
+              Hapus tanggal
+            </button>
+          </div>
+
+          <div className="mt-3">
+            <h3 className="text-xl font-bold text-slate-900">
+              {nights > 0
+                ? `${nights} ${isKost ? 'hari' : 'malam'}`
+                : draftIn
+                  ? isKost
+                    ? 'Pilih tanggal selesai'
+                    : 'Pilih tanggal check-out'
+                  : isKost
+                    ? 'Pilih tanggal mulai'
+                    : 'Pilih tanggal check-in'}
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {draftIn && draftOut
+                ? `${formatShortDateId(draftIn)} – ${formatShortDateId(draftOut)}`
+                : draftIn
+                  ? `Mulai: ${formatShortDateId(draftIn)}`
+                  : 'Ketuk tanggal masuk lalu tanggal keluar'}
+            </p>
+            {rangeError && (
+              <p className="text-[11px] font-medium text-rose-600 mt-1.5">{rangeError}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400 mt-4">
+            {dayNames.map((d, i) => (
+              <div key={`${d}-${i}`}>{d}</div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+          {months.map((m) => {
+            const cells = [];
+            for (let i = 0; i < m.firstDay; i++) {
+              cells.push(<div key={`empty-${m.key}-${i}`} />);
+            }
+            for (let day = 1; day <= m.daysInMonth; day++) {
+              const iso = toIsoDate(new Date(m.year, m.month, day));
+              const isStart = draftIn === iso;
+              const isEnd = draftOut === iso;
+              const inRange = draftIn && draftOut && iso > draftIn && iso < draftOut;
+              const booked = isDateBooked(iso);
+              const disabled = booked && !(draftIn && !draftOut && iso > draftIn);
+
+              cells.push(
+                <div
+                  key={iso}
+                  className={`relative flex items-center justify-center h-10 ${
+                    inRange
+                      ? 'bg-slate-100'
+                      : isStart && draftOut
+                        ? 'bg-gradient-to-r from-transparent from-50% to-slate-100 to-50%'
+                        : isEnd && draftIn
+                          ? 'bg-gradient-to-l from-transparent from-50% to-slate-100 to-50%'
+                          : ''
+                  }`}
+                >
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleDayClick(iso)}
+                    className={`w-10 h-10 rounded-full text-xs font-semibold flex items-center justify-center transition ${
+                      isStart || isEnd
+                        ? 'bg-slate-900 text-white shadow-sm'
+                        : disabled
+                          ? 'text-slate-300 line-through cursor-not-allowed'
+                          : 'text-slate-800 hover:bg-slate-200/70'
+                    }`}
+                  >
+                    {day}
+                  </button>
+                </div>
+              );
+            }
+
+            return (
+              <div key={m.key}>
+                <h4 className="text-sm font-bold text-slate-900 mb-3 capitalize">{m.label}</h4>
+                <div className="grid grid-cols-7 gap-y-1">{cells}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="px-5 py-3.5 border-t border-slate-100 bg-white flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            {estTotal > 0 ? (
+              <>
+                <div className="text-sm font-bold text-slate-900">{formatRupiah(estTotal)}</div>
+                <div className="text-[11px] text-slate-500">Estimasi {nights} malam</div>
+              </>
+            ) : (
+              <div className="text-xs text-slate-500">
+                {nights > 0 ? `${nights} ${isKost ? 'hari' : 'malam'} dipilih` : 'Belum lengkap'}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={!draftIn || !draftOut}
+            onClick={() => {
+              onSave(draftIn, draftOut);
+              onClose();
+            }}
+            className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 shrink-0"
+          >
+            Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -250,6 +500,7 @@ export default function App() {
   const [quickModalMode, setQuickModalMode] = useState('menu');
   const [manageMenuOpen, setManageMenuOpen] = useState(false);
   const [manageMode, setManageMode] = useState(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [hideAmounts, setHideAmounts] = useState(() => {
     try {
       return localStorage.getItem('catat_homestay_hide_amounts') === '1';
@@ -555,6 +806,19 @@ export default function App() {
   const canManageBudget =
     isOwner || (isManager && Boolean(currentMember?.can_manage_ledger));
 
+  const selectedBookingUnit = useMemo(
+    () =>
+      units.find((u) => u.id === (isKostProperty ? bookingUnitId : units[0]?.id)) || null,
+    [units, isKostProperty, bookingUnitId]
+  );
+
+  const bookedRangesForSelectedUnit = useMemo(() => {
+    const targetId = isKostProperty ? bookingUnitId : units[0]?.id;
+    return bookings.filter(
+      (b) => b.status !== 'cancelled' && (!targetId || b.unit_id === targetId)
+    );
+  }, [bookings, isKostProperty, bookingUnitId, units]);
+
   const openManageMode = (mode) => {
     setManageMode(mode);
     setManageMenuOpen(false);
@@ -621,7 +885,6 @@ export default function App() {
     [profilesMap]
   );
 
-  // Riwayat pengeluaran khusus milik staf (tidak menampilkan transaksi owner/gaji)
   const ownStaffLedger = useMemo(() => {
     if (!session?.user?.id) return [];
     return ledger.filter(
@@ -632,7 +895,6 @@ export default function App() {
     );
   }, [ledger, session?.user?.id]);
 
-  // Riwayat top-up budget milik staf aktif
   const ownStaffBudgets = useMemo(() => {
     if (!session?.user?.id) return [];
     return budgets.filter((b) => b.user_id === session.user.id);
@@ -680,7 +942,6 @@ export default function App() {
     };
   }, [ownStaffBudgets, ownStaffLedger]);
 
-  // Monitoring Petty Cash semua staf untuk Owner / Manager
   const staffMonitoringRows = useMemo(() => {
     const staffList = propertyMembers.filter((m) => m.role === 'staff');
     return staffList.map((m) => {
@@ -708,7 +969,6 @@ export default function App() {
     });
   }, [propertyMembers, budgets, ledger]);
 
-  // Total & rincian Top-Up per staf untuk Card Riwayat Top-Up
   const staffTopUpSummary = useMemo(() => {
     const byUser = new Map();
     let grandTotal = 0;
@@ -1372,30 +1632,45 @@ export default function App() {
           className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
         />
       </div>
-      <div className="grid grid-cols-2 gap-2 text-xs">
-        <label className="space-y-1">
-          <span className="text-slate-500">{isKostProperty ? 'Mulai sewa' : 'Check-in'}</span>
-          <input
-            type="date"
-            required
-            value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
-            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-2 text-sm"
-          />
-        </label>
-        <label className="space-y-1">
-          <span className="text-slate-500">
-            {isKostProperty ? 'Selesai kontrak' : 'Check-out'}
-          </span>
-          <input
-            type="date"
-            required
-            value={checkOut}
-            onChange={(e) => setCheckOut(e.target.value)}
-            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-2 text-sm"
-          />
-        </label>
+
+      <div className="space-y-1">
+        <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden divide-x divide-slate-200">
+          <button
+            type="button"
+            onClick={() => setDatePickerOpen(true)}
+            className="px-3 py-2 text-left hover:bg-slate-100 transition"
+          >
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {isKostProperty ? 'Mulai sewa' : 'Check-in'}
+            </div>
+            <div className="text-sm font-medium text-slate-900 mt-0.5 truncate">
+              {checkIn ? formatDate(checkIn) : 'Pilih tanggal'}
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDatePickerOpen(true)}
+            className="px-3 py-2 text-left hover:bg-slate-100 transition"
+          >
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {isKostProperty ? 'Selesai kontrak' : 'Check-out'}
+            </div>
+            <div
+              className={`text-sm font-medium mt-0.5 truncate ${
+                checkOut ? 'text-slate-900' : 'text-slate-400'
+              }`}
+            >
+              {checkOut ? formatDate(checkOut) : 'Pilih tanggal'}
+            </div>
+          </button>
+        </div>
+        {checkIn && checkOut && !isKostProperty && (
+          <div className="text-[11px] text-slate-500 px-1">
+            Durasi: <b className="text-slate-800">{diffNights(checkIn, checkOut)} malam</b>
+          </div>
+        )}
       </div>
+
       <div className="grid grid-cols-2 gap-2">
         <input
           type="number"
@@ -1950,9 +2225,9 @@ export default function App() {
 
   return (
     <div className="min-h-dvh bg-slate-200/70 sm:py-4 flex justify-center font-sans text-slate-900">
-      <div className="w-full max-w-md bg-slate-50 sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-slate-200/90 flex flex-col min-h-dvh sm:min-h-[820px] sm:max-h-[900px] relative overflow-hidden">
-        {/* Header Tetap */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 safe-top">
+      <div className="w-full max-w-md bg-slate-50 sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-slate-200/90 flex flex-col min-h-dvh sm:min-h-0 sm:h-[860px] sm:max-h-[92dvh] relative overflow-hidden">
+        {/* Header Fixed */}
+        <header className="fixed sm:static top-0 inset-x-0 z-20 mx-auto w-full max-w-md bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 shrink-0">
@@ -1991,7 +2266,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Bar Pill Pemilih Properti + Dropdown Kelola */}
           <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
@@ -2074,7 +2348,7 @@ export default function App() {
         </header>
 
         {/* Area Konten Scrollable */}
-        <main className="flex-1 overflow-y-auto p-4 pb-28 space-y-3.5">
+        <main className="flex-1 overflow-y-auto pt-28 sm:pt-4 px-4 pb-24 sm:pb-6 space-y-3.5">
           {toast && (
             <div
               className={`text-xs p-3 rounded-2xl border ${
@@ -2425,7 +2699,6 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Riwayat Top-up Petty Cash Staff */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
                     <div className="flex items-center justify-between">
                       <h2 className="text-xs font-bold text-slate-800">Riwayat Top-Up Saya</h2>
@@ -2624,7 +2897,6 @@ export default function App() {
                       </button>
                     </form>
 
-                    {/* Monitoring Petty Cash Staff: fokus Kas Total & Total Terpakai */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <h2 className="text-xs font-bold text-slate-800">
@@ -2663,7 +2935,6 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* Riwayat Top-Up: Total Top-Up + Rincian per Staf (jika > 1 staf) + Daftar Transaksi */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div>
@@ -2735,9 +3006,9 @@ export default function App() {
           )}
         </main>
 
-        {/* Bottom Navigation + Floating + Button */}
+        {/* Bottom Navigation Fixed */}
         {currentProperty && (
-          <nav className="sticky bottom-0 z-20 bg-white/95 backdrop-blur border-t border-slate-100 px-2 pt-1.5 pb-2 safe-bottom">
+          <nav className="fixed sm:static bottom-0 inset-x-0 z-20 mx-auto w-full max-w-md bg-white/95 backdrop-blur border-t border-slate-100 px-2 pt-1.5 pb-2 shrink-0">
             <div className="grid grid-cols-5 items-center">
               {isStaff ? (
                 <>
@@ -2861,6 +3132,24 @@ export default function App() {
             </div>
           </nav>
         )}
+
+        <AirbnbDateRangePicker
+          open={datePickerOpen}
+          onClose={() => setDatePickerOpen(false)}
+          checkIn={checkIn}
+          checkOut={checkOut}
+          isKost={isKostProperty}
+          baseRate={Number(selectedBookingUnit?.base_rate || 0)}
+          bookedRanges={bookedRangesForSelectedUnit}
+          onSave={(nextIn, nextOut) => {
+            setCheckIn(nextIn);
+            setCheckOut(nextOut);
+            if (!isKostProperty && !totalAmount && selectedBookingUnit?.base_rate > 0) {
+              const nights = diffNights(nextIn, nextOut);
+              if (nights > 0) setTotalAmount(String(nights * Number(selectedBookingUnit.base_rate)));
+            }
+          }}
+        />
 
         {/* Modal Quick Action Sheet */}
         {showQuickModal && currentProperty && (
