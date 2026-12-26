@@ -389,8 +389,8 @@ function AirbnbDateRangePicker({
 
   return (
     <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
-      <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
-        <div className="px-5 pt-4 pb-3 border-b border-slate-100">
+      <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden safe-bottom">
+        <div className="px-5 safe-top pb-3 border-b border-slate-100">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -1839,7 +1839,7 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-dvh bg-slate-50 flex items-center justify-center text-[15px] text-slate-500">
+      <div className="min-h-[100dvh] bg-slate-50 flex items-center justify-center text-[15px] text-slate-500">
         Memuat Catat Homestay...
       </div>
     );
@@ -1847,7 +1847,7 @@ export default function App() {
 
   if (!session) {
     return (
-      <div className="min-h-dvh bg-slate-50 sm:bg-slate-200/70 flex items-center justify-center p-4 font-sans text-slate-900">
+      <div className="min-h-[100dvh] overflow-x-hidden bg-slate-50 sm:bg-slate-200/70 flex items-center justify-center p-4 safe-top safe-bottom font-sans text-slate-900">
         <form
           onSubmit={handleAuth}
           className="w-full sm:max-w-sm bg-white rounded-3xl shadow-xl border border-slate-200/80 p-6 space-y-5"
@@ -2694,10 +2694,10 @@ export default function App() {
     datePickerOpen && datePickerTarget === 'edit';
 
   return (
-    <div className="min-h-dvh bg-slate-50 sm:bg-slate-200/70 sm:py-4 flex justify-center font-sans text-slate-900">
-      <div className="w-full sm:max-w-md bg-slate-50 sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-slate-200/90 flex flex-col min-h-dvh sm:min-h-0 sm:h-[860px] sm:max-h-[92dvh] relative overflow-hidden">
-        {/* Header Fixed */}
-        <header className="fixed sm:static top-0 inset-x-0 z-20 mx-auto w-full max-w-full sm:max-w-md bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3.5 shrink-0">
+    <div className="h-[100dvh] w-full overflow-hidden bg-slate-50 sm:bg-slate-200/70 sm:py-4 flex justify-center items-center font-sans text-slate-900">
+      <div className="w-full sm:max-w-md h-full sm:h-[860px] sm:max-h-[92dvh] bg-slate-50 sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-slate-200/90 flex flex-col relative overflow-hidden">
+        {/* Top Bar Tetap */}
+        <header className="shrink-0 bg-white/95 backdrop-blur border-b border-slate-100 px-4 safe-top pb-3.5 z-20">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 shrink-0">
@@ -2835,7 +2835,7 @@ export default function App() {
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="flex-1 overflow-y-auto pt-32 sm:pt-4 px-4 pb-28 sm:pb-6 space-y-4"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain pt-4 px-4 pb-6 space-y-4"
         >
           {(pullDistance > 0 || isRefreshing) && (
             <div
@@ -3478,9 +3478,9 @@ export default function App() {
           )}
         </main>
 
-        {/* Bottom Navigation Fixed */}
+        {/* Bottom Nav Tetap */}
         {currentProperty && (
-          <nav className="fixed sm:static bottom-0 inset-x-0 z-20 mx-auto w-full max-w-full sm:max-w-md bg-white/95 backdrop-blur border-t border-slate-100 px-2 pt-2 pb-2.5 shrink-0">
+          <nav className="shrink-0 bg-white/95 backdrop-blur border-t border-slate-100 px-2 pt-2 safe-bottom z-20">
             <div className="grid grid-cols-5 items-center">
               <button
                 type="button"
@@ -3507,7 +3507,7 @@ export default function App() {
                   type="button"
                   onClick={openQuickActionModal}
                   title={isStaff ? 'Catat Pengeluaran' : 'Aksi Cepat'}
-                  className="w-13 h-13 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-lg flex items-center justify-center border-4 border-white"
+                  className="w-14 h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-lg flex items-center justify-center border-4 border-slate-50 active:scale-95 transition-transform shrink-0"
                 >
                   <Icons.Plus size={24} />
                 </button>
@@ -3564,7 +3564,7 @@ export default function App() {
         {/* Modal Akun */}
         {showAccountModal && (
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3.5 max-h-[88dvh] overflow-y-auto">
+            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 safe-bottom shadow-2xl space-y-3.5 max-h-[88dvh] overflow-y-auto">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">Akun & Preferensi</h3>
@@ -3681,7 +3681,7 @@ export default function App() {
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
             <form
               onSubmit={handleSaveEditedBooking}
-              className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+              className="w-full sm:max-w-md bg-white rounded-3xl p-5 safe-bottom shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-slate-900">Edit Jadwal Reservasi</h3>
@@ -3749,7 +3749,7 @@ export default function App() {
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
             <form
               onSubmit={handleSaveEditedEntry}
-              className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+              className="w-full sm:max-w-md bg-white rounded-3xl p-5 safe-bottom shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-slate-900">Edit Transaksi</h3>
@@ -3775,7 +3775,7 @@ export default function App() {
                   required
                   value={editEntryDate}
                   onChange={(e) => setEditEntryDate(e.target.value)}
-                  className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-3 text-[15px]"
+                  className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                 />
               </div>
               <input
@@ -3804,7 +3804,7 @@ export default function App() {
         {/* Modal Quick Action Sheet */}
         {showQuickModal && currentProperty && (
           <div className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3.5">
+            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 safe-bottom shadow-2xl space-y-3.5 max-h-[90dvh] overflow-y-auto">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   {!isStaff && quickModalMode !== 'menu' && (
