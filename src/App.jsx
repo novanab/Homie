@@ -135,18 +135,6 @@ const Icons = {
       }
     />
   ),
-  LogOut: (p) => (
-    <Icon
-      {...p}
-      path={
-        <>
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-          <polyline points="16 17 21 12 16 7" />
-          <line x1="21" x2="9" y1="12" y2="12" />
-        </>
-      }
-    />
-  ),
   Eye: (p) => (
     <Icon
       {...p}
@@ -434,6 +422,8 @@ function MonthGridPanel({
   onSelectDate,
   canEditBookings,
   onEditBooking,
+  onPrevMonth,
+  onNextMonth,
 }) {
   const layouts = useMemo(
     () => computeWeekLayouts(meta.weeks, filteredCalendarBookings),
@@ -441,12 +431,32 @@ function MonthGridPanel({
   );
 
   return (
-    <div className="w-1/3 shrink-0 space-y-2">
-      <div className="px-0.5">
-        <h2 className="text-base font-bold text-slate-900 capitalize truncate">{meta.label}</h2>
-        <p className="text-[12px] text-slate-500">
-          Swipe ganti bulan • Check-out ½ hari ala Airbnb
-        </p>
+    <div className="w-1/3 shrink-0 space-y-2.5">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <button
+          type="button"
+          onClick={onPrevMonth}
+          className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 shrink-0"
+          aria-label="Bulan sebelumnya"
+        >
+          <Icons.ChevronLeft size={17} />
+        </button>
+
+        <div className="min-w-0 text-center">
+          <h2 className="text-base font-bold text-slate-900 capitalize truncate">
+            {meta.label}
+          </h2>
+          <p className="text-[12px] text-slate-500">geser untuk melihat bulan lainnya</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onNextMonth}
+          className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 shrink-0"
+          aria-label="Bulan berikutnya"
+        >
+          <Icons.ChevronRight size={17} />
+        </button>
       </div>
 
       <div className="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400">
@@ -825,13 +835,15 @@ export default function App() {
   const [showQuickModal, setShowQuickModal] = useState(false);
   const [quickModalMode, setQuickModalMode] = useState('menu');
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [showAccountModal, setShowAccountModal] = useState(false);
+  const [accountPageOpen, setAccountPageOpen] = useState(false);
   const [manageMenuOpen, setManageMenuOpen] = useState(false);
   const [manageMode, setManageMode] = useState(null);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [datePickerTarget, setDatePickerTarget] = useState('create');
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showTopUpForm, setShowTopUpForm] = useState(false);
+  const [topUpHistoryFilter, setTopUpHistoryFilter] = useState('all');
   const [hideAmounts, setHideAmounts] = useState(() => {
     try {
       return localStorage.getItem('catat_homestay_hide_amounts') === '1';
@@ -1187,6 +1199,7 @@ export default function App() {
       setSelectedPropertyId('');
       setProfileFullName('');
       setProfilePhone('');
+      setAccountPageOpen(false);
     }
   }, [session?.user?.id, session?.user?.email, loadOwnProfile, loadBase]);
 
@@ -1198,6 +1211,8 @@ export default function App() {
       setEditingBooking(null);
       setCalendarUnitFilter('all');
       setSelectedCalendarDate('');
+      setShowTopUpForm(false);
+      setTopUpHistoryFilter('all');
       loadPropertyData(selectedPropertyId);
     }
   }, [selectedPropertyId, loadPropertyData]);
@@ -1257,7 +1272,7 @@ export default function App() {
     setManageMode(mode);
     setManageMenuOpen(false);
     setAccountMenuOpen(false);
-    setShowAccountModal(false);
+    setAccountPageOpen(false);
   };
 
   const handleSelectTab = (tabId) => {
@@ -1265,20 +1280,14 @@ export default function App() {
     setManageMode(null);
     setManageMenuOpen(false);
     setAccountMenuOpen(false);
+    setAccountPageOpen(false);
   };
 
   const openQuickActionModal = () => {
+    setAccountPageOpen(false);
     setQuickModalMode(isStaff ? 'expense' : 'menu');
     setShowQuickModal(true);
   };
-
-  const activeStaffMembers = useMemo(
-    () =>
-      propertyMembers.filter(
-        (m) => m.role === 'staff' && m.is_active && m.user_id !== session?.user?.id
-      ),
-    [propertyMembers, session?.user?.id]
-  );
 
   const payableTeamMembers = useMemo(
     () =>
@@ -1293,12 +1302,12 @@ export default function App() {
 
   useEffect(() => {
     if (
-      activeStaffMembers.length > 0 &&
-      !activeStaffMembers.some((m) => m.user_id === topUpStaffId)
+      payableTeamMembers.length > 0 &&
+      !payableTeamMembers.some((m) => m.user_id === topUpStaffId)
     ) {
-      setTopUpStaffId(activeStaffMembers[0].user_id);
+      setTopUpStaffId(payableTeamMembers[0].user_id);
     }
-  }, [activeStaffMembers, topUpStaffId]);
+  }, [payableTeamMembers, topUpStaffId]);
 
   useEffect(() => {
     if (
@@ -1319,6 +1328,11 @@ export default function App() {
     },
     [profilesMap]
   );
+
+  const openTopUpForMember = (userId = '') => {
+    if (userId) setTopUpStaffId(userId);
+    setShowTopUpForm(true);
+  };
 
   const prevCalendarMeta = useMemo(
     () => buildCalendarMonthMeta(calendarMonthOffset - 1),
@@ -1543,49 +1557,60 @@ export default function App() {
     };
   }, [ownStaffBudgets, ownStaffLedger]);
 
-  const staffMonitoringRows = useMemo(() => {
-    const staffList = propertyMembers.filter((m) => m.role === 'staff');
-    return staffList.map((m) => {
-      const memberBudgets = budgets.filter((b) => b.user_id === m.user_id);
-      const totalAllocated = memberBudgets.reduce(
-        (s, b) => s + Number(b.allocated_amount || 0),
-        0
-      );
-      const memberExpenses = ledger.filter(
-        (e) =>
-          e.created_by === m.user_id &&
-          e.entry_type === 'expense' &&
-          e.category !== 'gaji'
-      );
-      const totalSpent = memberExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
-      const cumulativeCashOnHand = totalAllocated - totalSpent;
+  const pettyCashRecipientCards = useMemo(() => {
+    const recipientIds = new Set(budgets.map((b) => b.user_id).filter(Boolean));
+    propertyMembers
+      .filter((m) => m.is_active && (m.role === 'staff' || m.role === 'manager'))
+      .forEach((m) => recipientIds.add(m.user_id));
 
-      return {
-        member: m,
-        totalAllocated,
-        totalSpent,
-        cumulativeCashOnHand,
-        topUpCount: memberBudgets.length,
-      };
-    });
+    return Array.from(recipientIds)
+      .map((userId) => {
+        const member = propertyMembers.find((m) => m.user_id === userId);
+        const memberBudgets = budgets.filter((b) => b.user_id === userId);
+        const totalAllocated = memberBudgets.reduce(
+          (s, b) => s + Number(b.allocated_amount || 0),
+          0
+        );
+        const memberExpenses = ledger.filter(
+          (e) =>
+            e.created_by === userId &&
+            e.entry_type === 'expense' &&
+            e.category !== 'gaji'
+        );
+        const totalSpent = memberExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        return {
+          userId,
+          role: member?.role || 'staff',
+          totalAllocated,
+          totalSpent,
+          cumulativeCashOnHand: totalAllocated - totalSpent,
+          topUpCount: memberBudgets.length,
+        };
+      })
+      .filter((row) => row.topUpCount > 0 || row.role === 'staff')
+      .sort((a, b) => b.cumulativeCashOnHand - a.cumulativeCashOnHand);
   }, [propertyMembers, budgets, ledger]);
 
   const staffTopUpSummary = useMemo(() => {
-    const byUser = new Map();
     let grandTotal = 0;
-
+    let grandSpent = 0;
     budgets.forEach((b) => {
-      const amt = Number(b.allocated_amount || 0);
-      grandTotal += amt;
-      const prev = byUser.get(b.user_id) || { userId: b.user_id, total: 0, count: 0 };
-      prev.total += amt;
-      prev.count += 1;
-      byUser.set(b.user_id, prev);
+      grandTotal += Number(b.allocated_amount || 0);
     });
+    pettyCashRecipientCards.forEach((r) => {
+      grandSpent += Number(r.totalSpent || 0);
+    });
+    return {
+      grandTotal,
+      grandSpent,
+      grandCashOnHand: grandTotal - grandSpent,
+    };
+  }, [budgets, pettyCashRecipientCards]);
 
-    const perStaff = Array.from(byUser.values()).sort((a, b) => b.total - a.total);
-    return { grandTotal, perStaff };
-  }, [budgets]);
+  const filteredTopUpHistory = useMemo(() => {
+    if (topUpHistoryFilter === 'all') return budgets;
+    return budgets.filter((b) => b.user_id === topUpHistoryFilter);
+  }, [budgets, topUpHistoryFilter]);
 
   const ledgerSummary = useMemo(() => {
     let income = 0;
@@ -2150,6 +2175,7 @@ export default function App() {
       setTopUpAmount('');
       setTopUpNotes('');
       setIgnoreCarryover(false);
+      setShowTopUpForm(false);
       showToast('Top-up budget berhasil.');
       loadPropertyData(currentProperty.id);
     } catch (err) {
@@ -2630,38 +2656,6 @@ export default function App() {
         onTouchEnd={handleCalendarTouchEnd}
         className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 space-y-3 touch-pan-y select-none overflow-hidden"
       >
-        <div className="flex items-center justify-end gap-1">
-          <button
-            type="button"
-            onClick={() => commitMonthStep(-1)}
-            className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
-            aria-label="Bulan sebelumnya"
-          >
-            <Icons.ChevronLeft size={17} />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (calCommitTimerRef.current) clearTimeout(calCommitTimerRef.current);
-              setCalendarCommitDir(0);
-              setCalendarSwipeOffset(0);
-              setCalendarMonthOffset(0);
-              setSelectedCalendarDate('');
-            }}
-            className="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
-          >
-            Hari ini
-          </button>
-          <button
-            type="button"
-            onClick={() => commitMonthStep(1)}
-            className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
-            aria-label="Bulan berikutnya"
-          >
-            <Icons.ChevronRight size={17} />
-          </button>
-        </div>
-
         {isKostProperty && units.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             <button
@@ -2692,7 +2686,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Track Carousel 3 Bulan (Judul + Grid ikut bergeser sinkron) */}
         <div className="overflow-hidden">
           <div
             style={{
@@ -2704,41 +2697,25 @@ export default function App() {
             }}
             className="flex w-[300%]"
           >
-            <MonthGridPanel
-              meta={prevCalendarMeta}
-              filteredCalendarBookings={filteredCalendarBookings}
-              selectedCalendarDate={selectedCalendarDate}
-              onSelectDate={(iso) =>
-                setSelectedCalendarDate((prev) => (prev === iso ? '' : iso))
-              }
-              canEditBookings={canEditBookings}
-              onEditBooking={openEditBookingModal}
-            />
-            <MonthGridPanel
-              meta={calendarMeta}
-              filteredCalendarBookings={filteredCalendarBookings}
-              selectedCalendarDate={selectedCalendarDate}
-              onSelectDate={(iso) =>
-                setSelectedCalendarDate((prev) => (prev === iso ? '' : iso))
-              }
-              canEditBookings={canEditBookings}
-              onEditBooking={openEditBookingModal}
-            />
-            <MonthGridPanel
-              meta={nextCalendarMeta}
-              filteredCalendarBookings={filteredCalendarBookings}
-              selectedCalendarDate={selectedCalendarDate}
-              onSelectDate={(iso) =>
-                setSelectedCalendarDate((prev) => (prev === iso ? '' : iso))
-              }
-              canEditBookings={canEditBookings}
-              onEditBooking={openEditBookingModal}
-            />
+            {[prevCalendarMeta, calendarMeta, nextCalendarMeta].map((meta, idx) => (
+              <MonthGridPanel
+                key={`${meta.year}-${meta.month}-${idx}`}
+                meta={meta}
+                filteredCalendarBookings={filteredCalendarBookings}
+                selectedCalendarDate={selectedCalendarDate}
+                onSelectDate={(iso) =>
+                  setSelectedCalendarDate((prev) => (prev === iso ? '' : iso))
+                }
+                canEditBookings={canEditBookings}
+                onEditBooking={openEditBookingModal}
+                onPrevMonth={() => commitMonthStep(-1)}
+                onNextMonth={() => commitMonthStep(1)}
+              />
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Satu Daftar Reservasi di Bawah Kalender */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -2923,6 +2900,93 @@ export default function App() {
     </div>
   );
 
+  const accountProfilePageContent = (
+    <div className="space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Profil & Email</h2>
+          <p className="text-[13px] text-slate-500">
+            Role: {isOwner ? 'OWNER' : isManager ? 'MANAGER' : isStaff ? 'STAFF' : 'ANGGOTA'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAccountPageOpen(false)}
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 text-[13px] font-bold text-slate-700 hover:bg-slate-50 shrink-0"
+        >
+          <Icons.ChevronLeft size={16} />
+          <span>Kembali</span>
+        </button>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            UUID Akun
+          </div>
+          <div className="text-[13px] font-mono text-slate-700 truncate mt-0.5">
+            {session.user.id}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleCopyUuid}
+          className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-[13px] font-bold shrink-0"
+        >
+          Salin
+        </button>
+      </div>
+
+      <form
+        onSubmit={handleSaveProfile}
+        className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
+      >
+        <div className="text-[15px] font-bold text-slate-800">Profil Pengguna</div>
+        <input
+          value={profileFullName}
+          onChange={(e) => setProfileFullName(e.target.value)}
+          placeholder="Nama lengkap"
+          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
+        />
+        <input
+          type="tel"
+          value={profilePhone}
+          onChange={(e) => setProfilePhone(e.target.value)}
+          placeholder="No. telepon / WhatsApp"
+          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
+        />
+        <button
+          type="submit"
+          disabled={savingProfile}
+          className="w-full bg-slate-900 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-60"
+        >
+          {savingProfile ? 'Menyimpan...' : 'Simpan Profil'}
+        </button>
+      </form>
+
+      <form
+        onSubmit={handleUpdateEmail}
+        className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
+      >
+        <div className="text-[15px] font-bold text-slate-800">Email Akun</div>
+        <input
+          type="email"
+          required
+          value={accountEmail}
+          onChange={(e) => setAccountEmail(e.target.value)}
+          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
+        />
+        <button
+          type="submit"
+          disabled={savingEmail}
+          className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-60"
+        >
+          {savingEmail ? 'Mengirim...' : 'Ganti Email'}
+        </button>
+      </form>
+    </div>
+  );
+
   const teamManageSectionContent = (
     <div className="space-y-3.5">
       {isOwner && (
@@ -3093,8 +3157,7 @@ export default function App() {
             : 'Tambah Reservasi Vila'
           : 'Aksi Cepat';
 
-  const isEditingBookingDatePickerOpen =
-    datePickerOpen && datePickerTarget === 'edit';
+  const isEditingBookingDatePickerOpen = datePickerOpen && datePickerTarget === 'edit';
 
   return (
     <div className="h-[100dvh] w-full overflow-hidden bg-slate-50 sm:bg-slate-200/70 sm:py-4 flex justify-center items-center font-sans text-slate-900">
@@ -3119,7 +3182,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={handleManualRefresh}
@@ -3131,6 +3194,14 @@ export default function App() {
                   size={18}
                   className={isRefreshing ? 'animate-spin text-amber-600' : ''}
                 />
+              </button>
+              <button
+                type="button"
+                onClick={toggleHideAmounts}
+                title={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+                className="p-2.5 rounded-full text-slate-600 hover:bg-slate-100"
+              >
+                {hideAmounts ? <Icons.EyeOff size={18} /> : <Icons.Eye size={18} />}
               </button>
 
               <div ref={accountMenuRef} className="relative">
@@ -3148,36 +3219,17 @@ export default function App() {
                 </button>
 
                 {accountMenuOpen && (
-                  <div className="absolute right-0 mt-1.5 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-[14px]">
+                  <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-[14px]">
                     <button
                       type="button"
                       onClick={() => {
                         setAccountMenuOpen(false);
-                        setShowAccountModal(true);
+                        setManageMode(null);
+                        setAccountPageOpen(true);
                       }}
                       className="w-full text-left px-4 py-2.5 hover:bg-slate-50 font-semibold text-slate-700"
                     >
                       Profil & Email
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        toggleHideAmounts();
-                        setAccountMenuOpen(false);
-                      }}
-                      className="w-full text-left px-4 py-2.5 hover:bg-slate-50 font-semibold text-slate-700"
-                    >
-                      {hideAmounts ? 'Tampilkan Nominal' : 'Sembunyikan Nominal'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleCopyUuid();
-                        setAccountMenuOpen(false);
-                      }}
-                      className="w-full text-left px-4 py-2.5 hover:bg-slate-50 font-semibold text-slate-700"
-                    >
-                      Salin UUID Akun
                     </button>
                     <button
                       type="button"
@@ -3206,7 +3258,10 @@ export default function App() {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setSelectedPropertyId(p.id)}
+                    onClick={() => {
+                      setAccountPageOpen(false);
+                      setSelectedPropertyId(p.id);
+                    }}
                     className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition ${
                       active
                         ? 'bg-slate-900 text-white shadow-sm'
@@ -3322,8 +3377,11 @@ export default function App() {
             <div className="text-xs text-slate-400 text-right">Menyinkronkan data...</div>
           )}
 
+          {/* HALAMAN PROFIL & EMAIL (IN-PAGE) */}
+          {accountPageOpen && accountProfilePageContent}
+
           {/* MODE KELOLA UNIT */}
-          {!isStaff && manageMode === 'units' && (
+          {!accountPageOpen && !isStaff && manageMode === 'units' && (
             <div className="space-y-4">
               <form
                 onSubmit={handleCreateProperty}
@@ -3596,16 +3654,16 @@ export default function App() {
           )}
 
           {/* MODE KELOLA TIM */}
-          {!isStaff && manageMode === 'team' && teamManageSectionContent}
+          {!accountPageOpen && !isStaff && manageMode === 'team' && teamManageSectionContent}
 
-          {!currentProperty && !manageMode && (
+          {!accountPageOpen && !currentProperty && !manageMode && (
             <div className="bg-white rounded-2xl border border-slate-200/80 p-4 text-[15px] text-slate-500 text-center">
               Belum ada properti aktif. Tekan <b>Kelola → Kelola Unit</b> di atas.
             </div>
           )}
 
           {/* WORKSPACE STAFF */}
-          {currentProperty && isStaff && !manageMode && (
+          {!accountPageOpen && currentProperty && isStaff && !manageMode && (
             <>
               {activeTab === 'overview' && (
                 <div className="space-y-4">
@@ -3700,7 +3758,7 @@ export default function App() {
           )}
 
           {/* WORKSPACE OWNER / MANAGER */}
-          {currentProperty && !isStaff && !manageMode && (
+          {!accountPageOpen && currentProperty && !isStaff && !manageMode && (
             <>
               {activeTab === 'overview' && (
                 <>
@@ -3768,149 +3826,240 @@ export default function App() {
               {activeTab === 'budget' &&
                 (canManageBudget ? (
                   <div className="space-y-4">
-                    <form
-                      onSubmit={handleTopUp}
-                      className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3"
-                    >
-                      <h2 className="text-[15px] font-bold text-slate-800">Top-Up Budget Staff</h2>
-                      {activeStaffMembers.length > 0 ? (
-                        <select
-                          value={topUpStaffId}
-                          onChange={(e) => setTopUpStaffId(e.target.value)}
-                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
+                    {/* 1. Hero Ringkasan Kas Tim */}
+                    <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-lg space-y-3.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[12px] uppercase tracking-wider text-slate-400">
+                            Saldo Kas di Anggota
+                          </div>
+                          <div className="text-3xl font-extrabold tracking-tight mt-1">
+                            {displayMoney(staffTopUpSummary.grandCashOnHand)}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowTopUpForm((prev) => !prev)}
+                          className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[13px] font-extrabold shrink-0 transition"
                         >
-                          {activeStaffMembers.map((m) => (
-                            <option key={m.user_id} value={m.user_id}>
-                              {getMemberLabel(m.user_id)}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          value={topUpStaffId}
-                          onChange={(e) => setTopUpStaffId(e.target.value)}
-                          placeholder="UUID user_id staff"
-                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[13px]"
-                        />
-                      )}
-                      <input
-                        type="number"
-                        min="1"
-                        value={topUpAmount}
-                        onChange={(e) => setTopUpAmount(e.target.value)}
-                        placeholder="Nominal top-up (Rp)"
-                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
-                      />
-                      <input
-                        value={topUpNotes}
-                        onChange={(e) => setTopUpNotes(e.target.value)}
-                        placeholder="Catatan (mis. Transfer BCA #1)"
-                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
-                      />
-                      <label className="flex items-center gap-2.5 text-[13px] text-slate-600">
-                        <input
-                          type="checkbox"
-                          checked={ignoreCarryover}
-                          onChange={(e) => setIgnoreCarryover(e.target.checked)}
-                          className="w-4 h-4"
-                        />
-                        Abaikan potongan minus dari batch sebelumnya
-                      </label>
-                      <button className="w-full bg-emerald-600 text-white rounded-xl py-3 text-[15px] font-bold">
-                        Kirim Top-Up
-                      </button>
-                    </form>
+                          {showTopUpForm ? 'Tutup' : '+ Top-Up'}
+                        </button>
+                      </div>
+                      <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-[13px] text-slate-300">
+                        <span>Total Top-Up: {displayMoney(staffTopUpSummary.grandTotal)}</span>
+                        <span>Terpakai: {displayMoney(staffTopUpSummary.grandSpent)}</span>
+                      </div>
+                    </div>
 
-                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h2 className="text-[15px] font-bold text-slate-800">
-                          Monitoring Petty Cash Staff
+                    {/* Form Top-Up (Collapsible) */}
+                    {showTopUpForm && (
+                      <form
+                        onSubmit={handleTopUp}
+                        className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-[15px] font-bold text-slate-900">Top-Up Petty Cash</h3>
+                          <button
+                            type="button"
+                            onClick={() => setShowTopUpForm(false)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                          >
+                            <Icons.X size={16} />
+                          </button>
+                        </div>
+                        {payableTeamMembers.length > 0 ? (
+                          <select
+                            value={topUpStaffId}
+                            onChange={(e) => setTopUpStaffId(e.target.value)}
+                            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
+                          >
+                            {payableTeamMembers.map((m) => (
+                              <option key={m.user_id} value={m.user_id}>
+                                {getMemberLabel(m.user_id)} ({m.role})
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            value={topUpStaffId}
+                            onChange={(e) => setTopUpStaffId(e.target.value)}
+                            placeholder="UUID user_id penerima"
+                            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[13px]"
+                          />
+                        )}
+                        <input
+                          type="number"
+                          min="1"
+                          required
+                          value={topUpAmount}
+                          onChange={(e) => setTopUpAmount(e.target.value)}
+                          placeholder="Nominal top-up (Rp)"
+                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
+                        />
+                        <input
+                          value={topUpNotes}
+                          onChange={(e) => setTopUpNotes(e.target.value)}
+                          placeholder="Catatan (opsional)"
+                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
+                        />
+                        <label className="flex items-center gap-2 text-[13px] text-slate-600">
+                          <input
+                            type="checkbox"
+                            checked={ignoreCarryover}
+                            onChange={(e) => setIgnoreCarryover(e.target.checked)}
+                            className="w-4 h-4 rounded"
+                          />
+                          Abaikan potongan minus sebelumnya
+                        </label>
+                        <button className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl py-3 text-[15px] font-bold">
+                          Kirim Top-Up
+                        </button>
+                      </form>
+                    )}
+
+                    {/* 2. Posisi Saldo Kas Masing-Masing Anggota */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between px-0.5">
+                        <h2 className="text-[13px] font-bold uppercase tracking-wider text-slate-500">
+                          Posisi Kas Anggota
                         </h2>
-                        <span className="text-[13px] text-slate-400">
-                          {staffMonitoringRows.length} staf
+                        <span className="text-xs text-slate-400">
+                          {pettyCashRecipientCards.length} orang
                         </span>
                       </div>
-                      {staffMonitoringRows.length === 0 ? (
-                        <p className="text-[15px] text-slate-400">Belum ada anggota staff.</p>
+
+                      {pettyCashRecipientCards.length === 0 ? (
+                        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 text-[14px] text-slate-400 text-center">
+                          Belum ada anggota dengan petty cash.
+                        </div>
                       ) : (
-                        <ul className="divide-y divide-slate-100 text-[15px] space-y-2.5">
-                          {staffMonitoringRows.map((row) => (
-                            <li key={row.member.id} className="pt-2.5 first:pt-0 space-y-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="font-bold text-slate-900 truncate">
-                                  {getMemberLabel(row.member.user_id)}
+                        pettyCashRecipientCards.map((row) => {
+                          const label = getMemberLabel(row.userId);
+                          const initial = label.trim().charAt(0).toUpperCase() || '?';
+                          const ratio =
+                            row.totalAllocated > 0
+                              ? Math.min(100, Math.round((row.totalSpent / row.totalAllocated) * 100))
+                              : 0;
+                          const isMinus = row.cumulativeCashOnHand < 0;
+
+                          return (
+                            <div
+                              key={row.userId}
+                              className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-800 font-extrabold text-sm flex items-center justify-center shrink-0">
+                                    {initial}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="font-bold text-slate-900 truncate">
+                                        {label}
+                                      </span>
+                                      <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">
+                                        {row.role}
+                                      </span>
+                                    </div>
+                                    <div className="text-xs text-slate-500 mt-0.5">
+                                      Terpakai {displayMoney(row.totalSpent)} dari{' '}
+                                      {displayMoney(row.totalAllocated)}
+                                    </div>
+                                  </div>
                                 </div>
-                                <span
-                                  className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${
-                                    row.cumulativeCashOnHand < 0
-                                      ? 'bg-rose-50 text-rose-700'
-                                      : 'bg-emerald-50 text-emerald-700'
+
+                                <div className="text-right shrink-0">
+                                  <div
+                                    className={`text-sm font-extrabold tabular-nums ${
+                                      isMinus ? 'text-rose-600' : 'text-emerald-600'
+                                    }`}
+                                  >
+                                    {displayMoney(row.cumulativeCashOnHand)}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => openTopUpForMember(row.userId)}
+                                    className="mt-1 px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold"
+                                  >
+                                    Top-Up
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                  style={{ width: `${ratio}%` }}
+                                  className={`h-full rounded-full transition-all ${
+                                    isMinus ? 'bg-rose-500' : 'bg-amber-500'
                                   }`}
-                                >
-                                  Kas Total: {displayMoney(row.cumulativeCashOnHand)}
-                                </span>
+                                />
                               </div>
-                              <div className="text-[13px] text-slate-500">
-                                Total terpakai: {displayMoney(row.totalSpent)}
-                              </div>
-                            </li>
-                          ))}
-                        </ul>
+                            </div>
+                          );
+                        })
                       )}
                     </div>
 
+                    {/* 3. Riwayat Top-Up */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <h2 className="text-[15px] font-bold text-slate-800">Riwayat Top-Up</h2>
-                          <div className="text-[13px] text-slate-400">
-                            {budgets.length} transaksi
-                          </div>
-                        </div>
-                        <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[13px] font-bold shrink-0">
-                          Total: {displayMoney(staffTopUpSummary.grandTotal)}
+                        <h2 className="text-[15px] font-bold text-slate-900">Riwayat Top-Up</h2>
+                        <span className="text-xs text-slate-400">
+                          {filteredTopUpHistory.length} transaksi
                         </span>
                       </div>
 
-                      {staffTopUpSummary.perStaff.length > 1 && (
-                        <div className="bg-slate-50 rounded-xl border border-slate-100 p-3 space-y-1.5">
-                          <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                            Rincian per Staf
-                          </div>
-                          <ul className="space-y-1.5 text-[13px]">
-                            {staffTopUpSummary.perStaff.map((item) => (
-                              <li
-                                key={item.userId}
-                                className="flex items-center justify-between gap-2"
-                              >
-                                <span className="text-slate-700 truncate">
-                                  {getMemberLabel(item.userId)} ({item.count}x)
-                                </span>
-                                <span className="font-bold text-slate-900 shrink-0">
-                                  {displayMoney(item.total)}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
+                      {pettyCashRecipientCards.length > 1 && (
+                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setTopUpHistoryFilter('all')}
+                            className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
+                              topUpHistoryFilter === 'all'
+                                ? 'bg-slate-900 text-white'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            Semua
+                          </button>
+                          {pettyCashRecipientCards.map((r) => (
+                            <button
+                              key={r.userId}
+                              type="button"
+                              onClick={() => setTopUpHistoryFilter(r.userId)}
+                              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
+                                topUpHistoryFilter === r.userId
+                                  ? 'bg-slate-900 text-white'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {getMemberLabel(r.userId)}
+                            </button>
+                          ))}
                         </div>
                       )}
 
-                      {budgets.length === 0 ? (
-                        <p className="text-[15px] text-slate-400">Belum ada riwayat top-up.</p>
+                      {filteredTopUpHistory.length === 0 ? (
+                        <p className="text-[14px] text-slate-400 py-4 text-center">
+                          Belum ada riwayat top-up.
+                        </p>
                       ) : (
-                        <ul className="divide-y divide-slate-100 text-[15px] max-h-64 overflow-y-auto">
-                          {budgets.map((b) => (
-                            <li key={b.id} className="py-2.5 flex items-center justify-between gap-2">
+                        <ul className="divide-y divide-slate-100 text-[14px] max-h-72 overflow-y-auto">
+                          {filteredTopUpHistory.map((b) => (
+                            <li
+                              key={b.id}
+                              className="py-3 flex items-center justify-between gap-3"
+                            >
                               <div className="min-w-0">
                                 <div className="font-semibold text-slate-900 truncate">
                                   {getMemberLabel(b.user_id)}
                                 </div>
-                                <div className="text-[13px] text-slate-500 truncate">
-                                  {formatDate(b.period_start)} • {b.status}
+                                <div className="text-xs text-slate-500 truncate mt-0.5">
+                                  {formatDate(b.period_start)}
                                   {b.notes ? ` • ${b.notes}` : ''}
                                 </div>
                               </div>
-                              <div className="font-bold text-emerald-600 shrink-0">
+                              <div className="font-bold text-emerald-600 tabular-nums shrink-0">
                                 +{displayMoney(b.allocated_amount)}
                               </div>
                             </li>
@@ -3936,7 +4085,9 @@ export default function App() {
                 type="button"
                 onClick={() => handleSelectTab('overview')}
                 className={`flex flex-col items-center gap-1 py-1 text-xs font-bold ${
-                  activeTab === 'overview' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                  activeTab === 'overview' && !manageMode && !accountPageOpen
+                    ? 'text-amber-600'
+                    : 'text-slate-400'
                 }`}
               >
                 <Icons.Home size={20} />
@@ -3946,7 +4097,9 @@ export default function App() {
                 type="button"
                 onClick={() => handleSelectTab('history')}
                 className={`flex flex-col items-center gap-1 py-1 text-xs font-bold ${
-                  activeTab === 'history' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                  activeTab === 'history' && !manageMode && !accountPageOpen
+                    ? 'text-amber-600'
+                    : 'text-slate-400'
                 }`}
               >
                 <Icons.Receipt size={20} />
@@ -3966,7 +4119,9 @@ export default function App() {
                 type="button"
                 onClick={() => handleSelectTab('budget')}
                 className={`flex flex-col items-center gap-1 py-1 text-xs font-bold ${
-                  activeTab === 'budget' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                  activeTab === 'budget' && !manageMode && !accountPageOpen
+                    ? 'text-amber-600'
+                    : 'text-slate-400'
                 }`}
               >
                 <Icons.Wallet size={20} />
@@ -3976,7 +4131,9 @@ export default function App() {
                 type="button"
                 onClick={() => handleSelectTab('schedule')}
                 className={`flex flex-col items-center gap-1 py-1 text-xs font-bold ${
-                  activeTab === 'schedule' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                  activeTab === 'schedule' && !manageMode && !accountPageOpen
+                    ? 'text-amber-600'
+                    : 'text-slate-400'
                 }`}
               >
                 <Icons.Calendar size={20} />
@@ -4010,95 +4167,6 @@ export default function App() {
             }
           }}
         />
-
-        {/* Modal Akun */}
-        {showAccountModal && (
-          <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 safe-bottom shadow-2xl space-y-3.5 max-h-[88dvh] overflow-y-auto">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Profil & Email</h3>
-                  <p className="text-[13px] text-slate-500">
-                    {isOwner ? 'OWNER' : isManager ? 'MANAGER' : isStaff ? 'STAFF' : 'ANGGOTA'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAccountModal(false)}
-                  className="p-2 rounded-full bg-slate-100 text-slate-600"
-                >
-                  <Icons.X size={18} />
-                </button>
-              </div>
-
-              <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    UUID Akun
-                  </div>
-                  <div className="text-[13px] font-mono text-slate-700 truncate mt-0.5">
-                    {session.user.id}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopyUuid}
-                  className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-[13px] font-bold shrink-0"
-                >
-                  Salin
-                </button>
-              </div>
-
-              <form
-                onSubmit={handleSaveProfile}
-                className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2.5"
-              >
-                <div className="text-[15px] font-bold text-slate-800">Profil Pengguna</div>
-                <input
-                  value={profileFullName}
-                  onChange={(e) => setProfileFullName(e.target.value)}
-                  placeholder="Nama lengkap"
-                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
-                />
-                <input
-                  type="tel"
-                  value={profilePhone}
-                  onChange={(e) => setProfilePhone(e.target.value)}
-                  placeholder="No. telepon / WhatsApp"
-                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
-                />
-                <button
-                  type="submit"
-                  disabled={savingProfile}
-                  className="w-full bg-slate-900 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-60"
-                >
-                  {savingProfile ? 'Menyimpan...' : 'Simpan Profil'}
-                </button>
-              </form>
-
-              <form
-                onSubmit={handleUpdateEmail}
-                className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2.5"
-              >
-                <div className="text-[15px] font-bold text-slate-800">Email Akun</div>
-                <input
-                  type="email"
-                  required
-                  value={accountEmail}
-                  onChange={(e) => setAccountEmail(e.target.value)}
-                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
-                />
-                <button
-                  type="submit"
-                  disabled={savingEmail}
-                  className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-60"
-                >
-                  {savingEmail ? 'Mengirim...' : 'Ganti Email'}
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
 
         {/* Modal Edit Reservasi */}
         {editingBooking && canEditBookings && !isEditingBookingDatePickerOpen && (
