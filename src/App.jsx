@@ -307,6 +307,261 @@ const getEditedLabel = (entry) => {
   return `Diedit ${formatDateTimeId(entry.updated_at)}`;
 };
 
+const getBookingBarStyle = (status) => {
+  if (status === 'checked_in') {
+    return {
+      bar: 'bg-slate-900 text-white border border-slate-900',
+      badge: 'bg-emerald-400 text-slate-950',
+    };
+  }
+  return {
+    bar: 'bg-amber-500 text-slate-950 border border-amber-600/30',
+    badge: 'bg-slate-950/15 text-slate-950',
+  };
+};
+
+const buildCalendarMonthMeta = (monthOffset) => {
+  const base = new Date();
+  const dt = new Date(base.getFullYear(), base.getMonth() + monthOffset, 1);
+  const year = dt.getFullYear();
+  const month = dt.getMonth();
+  const firstDay = dt.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const monthStartIso = toIsoDate(new Date(year, month, 1));
+  const monthEndIso = toIsoDate(new Date(year, month + 1, 1));
+  const label = new Intl.DateTimeFormat('id-ID', {
+    month: 'long',
+    year: 'numeric',
+  }).format(dt);
+
+  const cells = [];
+  for (let i = 0; i < firstDay; i++) {
+    cells.push({ type: 'empty', key: `e-${year}-${month}-${i}` });
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = toIsoDate(new Date(year, month, day));
+    cells.push({ type: 'day', day, iso, key: iso });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push({ type: 'empty', key: `t-${year}-${month}-${cells.length}` });
+  }
+
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) {
+    weeks.push(cells.slice(i, i + 7));
+  }
+
+  return { year, month, firstDay, daysInMonth, monthStartIso, monthEndIso, label, weeks };
+};
+
+const computeWeekLayouts = (weeks, filteredCalendarBookings) =>
+  weeks.map((week, wIdx) => {
+    const dayCells = week.filter((c) => c.type === 'day');
+    if (dayCells.length === 0) {
+      return { week, segments: [], overflowCounts: [0, 0, 0, 0, 0, 0, 0] };
+    }
+
+    const weekStartIso = dayCells[0].iso;
+    const lastDayDt = new Date(`${dayCells[dayCells.length - 1].iso}T00:00:00`);
+    lastDayDt.setDate(lastDayDt.getDate() + 1);
+    const weekEndExclusiveIso = toIsoDate(lastDayDt);
+
+    const overlapping = filteredCalendarBookings
+      .filter((b) => b.check_in < weekEndExclusiveIso && b.check_out >= weekStartIso)
+      .sort((a, b) => String(a.check_in).localeCompare(String(b.check_in)));
+
+    const lanes = [];
+    const segments = [];
+    const overflowCounts = [0, 0, 0, 0, 0, 0, 0];
+
+    overlapping.forEach((b) => {
+      let firstDayCol = -1;
+      let lastDayCol = -1;
+      let hasCheckInInWeek = false;
+      let hasCheckOutInWeek = false;
+
+      for (let c = 0; c < 7; c++) {
+        const cell = week[c];
+        if (cell.type !== 'day') continue;
+        if (cell.iso >= b.check_in && cell.iso <= b.check_out) {
+          if (firstDayCol === -1) firstDayCol = c;
+          lastDayCol = c;
+        }
+        if (cell.iso === b.check_in) hasCheckInInWeek = true;
+        if (cell.iso === b.check_out) hasCheckOutInWeek = true;
+      }
+      if (firstDayCol === -1 || lastDayCol === -1) return;
+
+      const startFrac = hasCheckInInWeek ? firstDayCol + 0.5 : firstDayCol;
+      const endFrac = hasCheckOutInWeek ? lastDayCol + 0.5 : lastDayCol + 1;
+      const spanFrac = endFrac - startFrac;
+      if (spanFrac <= 0.1) return;
+
+      const laneEndCol = Math.ceil(endFrac);
+      let lane = lanes.findIndex((prevEnd) => prevEnd <= firstDayCol);
+      if (lane === -1) {
+        lane = lanes.length;
+        lanes.push(laneEndCol);
+      } else {
+        lanes[lane] = Math.max(lanes[lane], laneEndCol);
+      }
+
+      if (lane < 2) {
+        segments.push({
+          booking: b,
+          startFrac,
+          spanFrac,
+          lane,
+          isActualCheckIn: hasCheckInInWeek,
+          isActualCheckOut: hasCheckOutInWeek,
+          isCheckoutOnlyPiece: !hasCheckInInWeek && hasCheckOutInWeek && spanFrac <= 0.6,
+          key: `${wIdx}-${b.id}`,
+        });
+      } else {
+        for (let c = firstDayCol; c <= lastDayCol; c++) {
+          overflowCounts[c] += 1;
+        }
+      }
+    });
+
+    return { week, segments, overflowCounts };
+  });
+
+function MonthGridPanel({
+  meta,
+  filteredCalendarBookings,
+  selectedCalendarDate,
+  onSelectDate,
+  canEditBookings,
+  onEditBooking,
+}) {
+  const layouts = useMemo(
+    () => computeWeekLayouts(meta.weeks, filteredCalendarBookings),
+    [meta.weeks, filteredCalendarBookings]
+  );
+
+  return (
+    <div className="w-1/3 shrink-0 space-y-1">
+      {layouts.map(({ week, segments, overflowCounts }, wIdx) => {
+        const hasLanes = segments.length > 0;
+        const hasSecondLane = segments.some((s) => s.lane >= 1);
+        const barAreaHeight = hasSecondLane ? 54 : hasLanes ? 28 : 0;
+
+        return (
+          <div
+            key={`week-${meta.year}-${meta.month}-${wIdx}`}
+            className="relative rounded-xl border border-slate-100 bg-slate-50/40 overflow-hidden"
+          >
+            <div className="grid grid-cols-7">
+              {week.map((cell, cIdx) => {
+                if (cell.type === 'empty') {
+                  return (
+                    <div
+                      key={cell.key}
+                      className="h-16 border-r last:border-r-0 border-slate-100/70"
+                    />
+                  );
+                }
+                const isSelected = selectedCalendarDate === cell.iso;
+                const extraCount = overflowCounts[cIdx] || 0;
+                const isCheckoutDay = filteredCalendarBookings.some(
+                  (b) => b.check_out === cell.iso
+                );
+
+                return (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    onClick={() => onSelectDate(cell.iso)}
+                    className={`h-16 pt-1.5 px-1 flex flex-col items-center justify-between border-r last:border-r-0 border-slate-100/70 transition ${
+                      isSelected
+                        ? 'bg-amber-50/90 ring-1 ring-inset ring-slate-900/30'
+                        : 'hover:bg-slate-100/60'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1">
+                      <span
+                        className={`text-[12px] font-bold leading-none px-1.5 py-0.5 rounded-full ${
+                          isSelected ? 'bg-slate-900 text-white' : 'text-slate-700'
+                        }`}
+                      >
+                        {cell.day}
+                      </span>
+                      {isCheckoutDay && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-amber-500"
+                          title="Ada check-out"
+                        />
+                      )}
+                    </div>
+                    {extraCount > 0 && (
+                      <span className="text-[10px] font-bold text-slate-600 bg-slate-200/80 rounded-full px-1.5 leading-tight mb-0.5">
+                        +{extraCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {barAreaHeight > 0 && (
+              <div
+                className="pointer-events-none relative -mt-7 mb-1 mx-0.5"
+                style={{ height: barAreaHeight }}
+              >
+                {segments.map((seg) => {
+                  const style = getBookingBarStyle(seg.booking.status);
+                  const initial = (seg.booking.guest_name || '?').trim().charAt(0).toUpperCase();
+                  const leftPct = (seg.startFrac / 7) * 100;
+                  const widthPct = (seg.spanFrac / 7) * 100;
+                  const topPx = seg.lane * 28;
+
+                  return (
+                    <button
+                      key={seg.key}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (canEditBookings) {
+                          onEditBooking(seg.booking);
+                        } else {
+                          onSelectDate(seg.booking.check_in);
+                        }
+                      }}
+                      style={{
+                        left: `calc(${leftPct}% + 1px)`,
+                        width: `calc(${widthPct}% - 2px)`,
+                        top: `${topPx}px`,
+                      }}
+                      className={`pointer-events-auto absolute h-6 flex items-center gap-1 px-1.5 text-[11px] font-bold shadow-xs transition active:scale-[0.98] overflow-hidden ${
+                        style.bar
+                      } ${seg.isActualCheckIn ? 'rounded-l-full' : 'rounded-l-sm'} ${
+                        seg.isActualCheckOut ? 'rounded-r-full' : 'rounded-r-sm'
+                      }`}
+                      title={`${seg.booking.guest_name} (${formatDate(seg.booking.check_in)} → ${formatDate(seg.booking.check_out)})`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 ${style.badge}`}
+                      >
+                        {initial}
+                      </span>
+                      {seg.isCheckoutOnlyPiece ? (
+                        <span className="text-[10px] leading-none opacity-85 shrink-0">↗</span>
+                      ) : (
+                        <span className="truncate">{seg.booking.guest_name}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function AirbnbDateRangePicker({
   open,
   onClose,
@@ -542,7 +797,11 @@ export default function App() {
   const manageMenuRef = useRef(null);
   const mainScrollRef = useRef(null);
   const touchStartYRef = useRef(null);
-  const calSwipeRef = useRef({ x: 0, y: 0, active: false });
+  const calSwipeRef = useRef({ x: 0, y: 0, active: false, locked: false });
+  const calRafRef = useRef(null);
+  const calCommitTimerRef = useRef(null);
+  const calTrackWidthRef = useRef(0);
+  const calContainerRef = useRef(null);
 
   // Layout & navigation
   const [activeTab, setActiveTab] = useState('overview');
@@ -564,13 +823,13 @@ export default function App() {
     }
   });
 
-  // Jadwal Kalender Airbnb
+  // Jadwal Kalender Airbnb (Track 3 Bulan Smooth)
   const [calendarMonthOffset, setCalendarMonthOffset] = useState(0);
   const [calendarSwipeOffset, setCalendarSwipeOffset] = useState(0);
+  const [isCalendarDragging, setIsCalendarDragging] = useState(false);
+  const [calendarCommitDir, setCalendarCommitDir] = useState(0);
   const [calendarUnitFilter, setCalendarUnitFilter] = useState('all');
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  );
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState('');
   const [editingBooking, setEditingBooking] = useState(null);
   const [editGuestName, setEditGuestName] = useState('');
   const [editGuestPhone, setEditGuestPhone] = useState('');
@@ -684,9 +943,18 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
+  const setSmoothSwipeOffset = useCallback((val) => {
+    if (calRafRef.current) cancelAnimationFrame(calRafRef.current);
+    calRafRef.current = requestAnimationFrame(() => {
+      setCalendarSwipeOffset(val);
+    });
+  }, []);
+
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (calRafRef.current) cancelAnimationFrame(calRafRef.current);
+      if (calCommitTimerRef.current) clearTimeout(calCommitTimerRef.current);
     };
   }, []);
 
@@ -909,6 +1177,7 @@ export default function App() {
       setEditingEntry(null);
       setEditingBooking(null);
       setCalendarUnitFilter('all');
+      setSelectedCalendarDate('');
       loadPropertyData(selectedPropertyId);
     }
   }, [selectedPropertyId, loadPropertyData]);
@@ -1029,21 +1298,18 @@ export default function App() {
     [profilesMap]
   );
 
-  const calendarMeta = useMemo(() => {
-    const base = new Date();
-    const dt = new Date(base.getFullYear(), base.getMonth() + calendarMonthOffset, 1);
-    const year = dt.getFullYear();
-    const month = dt.getMonth();
-    const firstDay = dt.getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const monthStartIso = toIsoDate(new Date(year, month, 1));
-    const monthEndIso = toIsoDate(new Date(year, month + 1, 1));
-    const label = new Intl.DateTimeFormat('id-ID', {
-      month: 'long',
-      year: 'numeric',
-    }).format(dt);
-    return { year, month, firstDay, daysInMonth, monthStartIso, monthEndIso, label };
-  }, [calendarMonthOffset]);
+  const prevCalendarMeta = useMemo(
+    () => buildCalendarMonthMeta(calendarMonthOffset - 1),
+    [calendarMonthOffset]
+  );
+  const calendarMeta = useMemo(
+    () => buildCalendarMonthMeta(calendarMonthOffset),
+    [calendarMonthOffset]
+  );
+  const nextCalendarMeta = useMemo(
+    () => buildCalendarMonthMeta(calendarMonthOffset + 1),
+    [calendarMonthOffset]
+  );
 
   const filteredCalendarBookings = useMemo(() => {
     return bookings.filter((b) => {
@@ -1061,16 +1327,41 @@ export default function App() {
       .sort((a, b) => String(a.check_in).localeCompare(String(b.check_in)));
   }, [filteredCalendarBookings, calendarMeta.monthStartIso, calendarMeta.monthEndIso]);
 
-  const bookingsOnSelectedDate = useMemo(() => {
-    if (!selectedCalendarDate) return filteredCalendarBookings;
-    return filteredCalendarBookings.filter(
-      (b) => selectedCalendarDate >= b.check_in && selectedCalendarDate < b.check_out
+  const displayedMonthBookings = useMemo(() => {
+    if (!selectedCalendarDate) return bookingsInViewedMonth;
+    return bookingsInViewedMonth.filter(
+      (b) => selectedCalendarDate >= b.check_in && selectedCalendarDate <= b.check_out
     );
-  }, [filteredCalendarBookings, selectedCalendarDate]);
+  }, [bookingsInViewedMonth, selectedCalendarDate]);
+
+  const commitMonthStep = useCallback(
+    (dir) => {
+      if (calendarCommitDir !== 0) return;
+      const width = calContainerRef.current?.clientWidth || 360;
+      calTrackWidthRef.current = width;
+      setIsCalendarDragging(false);
+      setCalendarCommitDir(dir);
+      setSmoothSwipeOffset(-dir * width);
+
+      if (calCommitTimerRef.current) clearTimeout(calCommitTimerRef.current);
+      calCommitTimerRef.current = window.setTimeout(() => {
+        setCalendarMonthOffset((prev) => prev + dir);
+        setSelectedCalendarDate('');
+        setIsCalendarDragging(true);
+        setCalendarSwipeOffset(0);
+        setCalendarCommitDir(0);
+        requestAnimationFrame(() => setIsCalendarDragging(false));
+      }, 240);
+    },
+    [calendarCommitDir, setSmoothSwipeOffset]
+  );
 
   const handleCalendarTouchStart = (e) => {
+    if (calendarCommitDir !== 0) return;
     const t = e.touches[0];
-    calSwipeRef.current = { x: t.clientX, y: t.clientY, active: true };
+    calTrackWidthRef.current = calContainerRef.current?.clientWidth || 360;
+    calSwipeRef.current = { x: t.clientX, y: t.clientY, active: true, locked: false };
+    setIsCalendarDragging(true);
     setPullDistance(0);
   };
 
@@ -1079,21 +1370,39 @@ export default function App() {
     const t = e.touches[0];
     const dx = t.clientX - calSwipeRef.current.x;
     const dy = t.clientY - calSwipeRef.current.y;
-    if (Math.abs(dx) > Math.abs(dy) + 8) {
-      setCalendarSwipeOffset(Math.max(-64, Math.min(64, dx * 0.45)));
+
+    if (!calSwipeRef.current.locked && Math.hypot(dx, dy) > 10) {
+      calSwipeRef.current.locked = Math.abs(dx) > Math.abs(dy) * 1.15;
+      if (!calSwipeRef.current.locked) {
+        calSwipeRef.current.active = false;
+        setIsCalendarDragging(false);
+        return;
+      }
+    }
+
+    if (calSwipeRef.current.locked) {
+      const maxOffset = calTrackWidthRef.current * 0.95;
+      const clamped = Math.max(-maxOffset, Math.min(maxOffset, dx));
+      setSmoothSwipeOffset(clamped);
     }
   };
 
   const handleCalendarTouchEnd = (e) => {
-    if (!calSwipeRef.current.active) return;
+    if (!calSwipeRef.current.active) {
+      setIsCalendarDragging(false);
+      return;
+    }
     const t = e.changedTouches[0];
     const dx = t.clientX - calSwipeRef.current.x;
-    const dy = t.clientY - calSwipeRef.current.y;
+    const width = calTrackWidthRef.current || 360;
     calSwipeRef.current.active = false;
-    setCalendarSwipeOffset(0);
+    setIsCalendarDragging(false);
 
-    if (Math.abs(dx) >= 52 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-      setCalendarMonthOffset((prev) => (dx < 0 ? prev + 1 : prev - 1));
+    const threshold = Math.min(90, width * 0.24);
+    if (calSwipeRef.current.locked && Math.abs(dx) >= threshold) {
+      commitMonthStep(dx < 0 ? 1 : -1);
+    } else {
+      setSmoothSwipeOffset(0);
     }
   };
 
@@ -2212,7 +2521,7 @@ export default function App() {
           required
           value={salaryDate}
           onChange={(e) => setSalaryDate(e.target.value)}
-          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-3 text-[15px]"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         />
       </div>
       <input
@@ -2230,8 +2539,18 @@ export default function App() {
   const renderBookingRow = (b) => {
     const unit = units.find((u) => u.id === b.unit_id);
     const label = isKostProperty ? unit?.name || 'Kamar' : currentProperty?.name || 'Vila';
+    const isHighlighted =
+      selectedCalendarDate &&
+      selectedCalendarDate >= b.check_in &&
+      selectedCalendarDate <= b.check_out;
+
     return (
-      <li key={b.id} className="py-3 flex items-center justify-between gap-2.5">
+      <li
+        key={b.id}
+        className={`py-3 px-2.5 -mx-2.5 rounded-xl flex items-center justify-between gap-2.5 transition ${
+          isHighlighted ? 'bg-amber-50/80' : ''
+        }`}
+      >
         <div className="min-w-0">
           <div className="font-bold text-slate-900 truncate">
             {b.guest_name} • {label}
@@ -2283,46 +2602,50 @@ export default function App() {
   const scheduleCalendarContent = (
     <div className="space-y-4">
       <div
+        ref={calContainerRef}
         onTouchStart={handleCalendarTouchStart}
         onTouchMove={handleCalendarTouchMove}
         onTouchEnd={handleCalendarTouchEnd}
-        style={{
-          transform: calendarSwipeOffset ? `translateX(${calendarSwipeOffset}px)` : undefined,
-        }}
-        className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3.5 touch-pan-y select-none transition-transform duration-150"
+        className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 space-y-3 touch-pan-y select-none overflow-hidden"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-base font-bold text-slate-900 capitalize truncate">
               {calendarMeta.label}
             </h2>
-            <p className="text-[13px] text-slate-500">
-              Swipe kiri/kanan ganti bulan • Ketuk tanggal
+            <p className="text-[12px] text-slate-500">
+              Swipe ganti bulan • Check-out ½ hari ala Airbnb
             </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              onClick={() => setCalendarMonthOffset((m) => m - 1)}
+              onClick={() => commitMonthStep(-1)}
               className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
               aria-label="Bulan sebelumnya"
             >
-              <Icons.ChevronLeft size={18} />
+              <Icons.ChevronLeft size={17} />
             </button>
             <button
               type="button"
-              onClick={() => setCalendarMonthOffset(0)}
+              onClick={() => {
+                if (calCommitTimerRef.current) clearTimeout(calCommitTimerRef.current);
+                setCalendarCommitDir(0);
+                setCalendarSwipeOffset(0);
+                setCalendarMonthOffset(0);
+                setSelectedCalendarDate('');
+              }}
               className="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               Hari ini
             </button>
             <button
               type="button"
-              onClick={() => setCalendarMonthOffset((m) => m + 1)}
+              onClick={() => commitMonthStep(1)}
               className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
               aria-label="Bulan berikutnya"
             >
-              <Icons.ChevronRight size={18} />
+              <Icons.ChevronRight size={17} />
             </button>
           </div>
         </div>
@@ -2357,92 +2680,90 @@ export default function App() {
           </div>
         )}
 
-        <div className="grid grid-cols-7 text-center text-xs font-bold text-slate-400">
+        <div className="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400">
           {['M', 'S', 'S', 'R', 'K', 'J', 'S'].map((d, i) => (
             <div key={`${d}-${i}`}>{d}</div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-y-1">
-          {Array.from({ length: calendarMeta.firstDay }, (_, i) => (
-            <div key={`empty-${i}`} />
-          ))}
-          {Array.from({ length: calendarMeta.daysInMonth }, (_, idx) => {
-            const day = idx + 1;
-            const iso = toIsoDate(
-              new Date(calendarMeta.year, calendarMeta.month, day)
-            );
-            const dayBookings = filteredCalendarBookings.filter(
-              (b) => iso >= b.check_in && iso < b.check_out
-            );
-            const isBooked = dayBookings.length > 0;
-            const isSelected = selectedCalendarDate === iso;
+        {/* Track Carousel 3 Bulan (prev, current, next) */}
+        <div className="overflow-hidden">
+          <div
+            style={{
+              transform: `translate3d(calc(-33.333333% + ${calendarSwipeOffset}px), 0, 0)`,
+              transition: isCalendarDragging
+                ? 'none'
+                : 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+              willChange: 'transform',
+            }}
+            className="flex w-[300%]"
+          >
+            <MonthGridPanel
+              meta={prevCalendarMeta}
+              filteredCalendarBookings={filteredCalendarBookings}
+              selectedCalendarDate={selectedCalendarDate}
+              onSelectDate={(iso) =>
+                setSelectedCalendarDate((prev) => (prev === iso ? '' : iso))
+              }
+              canEditBookings={canEditBookings}
+              onEditBooking={openEditBookingModal}
+            />
+            <MonthGridPanel
+              meta={calendarMeta}
+              filteredCalendarBookings={filteredCalendarBookings}
+              selectedCalendarDate={selectedCalendarDate}
+              onSelectDate={(iso) =>
+                setSelectedCalendarDate((prev) => (prev === iso ? '' : iso))
+              }
+              canEditBookings={canEditBookings}
+              onEditBooking={openEditBookingModal}
+            />
+            <MonthGridPanel
+              meta={nextCalendarMeta}
+              filteredCalendarBookings={filteredCalendarBookings}
+              selectedCalendarDate={selectedCalendarDate}
+              onSelectDate={(iso) =>
+                setSelectedCalendarDate((prev) => (prev === iso ? '' : iso))
+              }
+              canEditBookings={canEditBookings}
+              onEditBooking={openEditBookingModal}
+            />
+          </div>
+        </div>
+      </div>
 
-            return (
+      {/* Satu Daftar Reservasi di Bawah Kalender */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <h3 className="text-[15px] font-bold text-slate-800 capitalize truncate">
+              Daftar Reservasi {calendarMeta.label}
+            </h3>
+            {selectedCalendarDate && (
               <button
-                key={iso}
                 type="button"
-                onClick={() => setSelectedCalendarDate(iso)}
-                className={`h-11 rounded-xl flex flex-col items-center justify-center text-[15px] font-semibold transition relative ${
-                  isSelected
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : isBooked
-                      ? 'bg-amber-50 text-amber-900 border border-amber-200/80'
-                      : 'text-slate-700 hover:bg-slate-100'
-                }`}
+                onClick={() => setSelectedCalendarDate('')}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-bold shrink-0"
               >
-                <span>{day}</span>
-                {isBooked && (
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
-                      isSelected ? 'bg-amber-400' : 'bg-amber-600'
-                    }`}
-                  />
-                )}
+                <span>Tgl {selectedCalendarDate.slice(-2)}</span>
+                <Icons.X size={12} />
               </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[15px] font-bold text-slate-800">
-            Reservasi {formatShortDateId(selectedCalendarDate)}
-          </h3>
-          <span className="text-[13px] text-slate-400">
-            {bookingsOnSelectedDate.length} aktif
+            )}
+          </div>
+          <span className="text-[13px] text-slate-400 shrink-0">
+            {displayedMonthBookings.length} data
           </span>
         </div>
 
-        {bookingsOnSelectedDate.length === 0 ? (
-          <p className="text-[15px] text-slate-400 py-3 text-center">
-            Tidak ada tamu menginap pada tanggal ini.
-          </p>
-        ) : (
-          <ul className="divide-y divide-slate-100 text-[15px]">
-            {bookingsOnSelectedDate.map(renderBookingRow)}
-          </ul>
-        )}
-      </div>
-
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[15px] font-bold text-slate-800 capitalize">
-            Daftar Reservasi {calendarMeta.label}
-          </h3>
-          <span className="text-[13px] text-slate-400">
-            {bookingsInViewedMonth.length} data
-          </span>
-        </div>
-
-        {bookingsInViewedMonth.length === 0 ? (
+        {displayedMonthBookings.length === 0 ? (
           <p className="text-[15px] text-slate-400 py-4 text-center">
-            Belum ada reservasi pada bulan ini.
+            {selectedCalendarDate
+              ? 'Tidak ada reservasi yang menyentuh tanggal ini.'
+              : 'Belum ada reservasi pada bulan ini.'}
           </p>
         ) : (
           <ul className="divide-y divide-slate-100 text-[15px]">
-            {bookingsInViewedMonth.map(renderBookingRow)}
+            {displayedMonthBookings.map(renderBookingRow)}
           </ul>
         )}
       </div>
@@ -3017,7 +3338,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setEditingPropId(null)}
-                              className="px-3 py-2 rounded-xl border border-slate-200 text-slate-600 text-[13px]"
+                              className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 text-[13px]"
                             >
                               Batal
                             </button>
@@ -3172,7 +3493,7 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => setEditingUnitId(null)}
-                                    className="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 text-[13px]"
+                                    className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 text-[13px]"
                                   >
                                     Batal
                                   </button>
