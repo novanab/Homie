@@ -358,7 +358,7 @@ function AirbnbDateRangePicker({
     setRangeError('');
     if (!draftIn || (draftIn && draftOut)) {
       if (isDateBooked(iso)) {
-        setRangeError('Tanggal tersebut sudah terisi reservasi.');
+        setRangeError('Tanggal tersebut sudah terisi reservasi lain.');
         return;
       }
       setDraftIn(iso);
@@ -368,7 +368,7 @@ function AirbnbDateRangePicker({
 
     if (iso <= draftIn) {
       if (isDateBooked(iso)) {
-        setRangeError('Tanggal tersebut sudah terisi reservasi.');
+        setRangeError('Tanggal tersebut sudah terisi reservasi lain.');
         return;
       }
       setDraftIn(iso);
@@ -377,7 +377,7 @@ function AirbnbDateRangePicker({
     }
 
     if (hasOverlapInRange(draftIn, iso)) {
-      setRangeError('Rentang melewati tanggal yang sudah terisi.');
+      setRangeError('Rentang melewati tanggal yang sudah terisi reservasi lain.');
       return;
     }
     setDraftOut(iso);
@@ -388,7 +388,7 @@ function AirbnbDateRangePicker({
   const dayNames = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
       <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
         <div className="px-5 pt-4 pb-3 border-b border-slate-100">
           <div className="flex items-center justify-between">
@@ -544,15 +544,15 @@ export default function App() {
   const touchStartYRef = useRef(null);
 
   // Layout & navigation
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'history' | 'budget' | 'schedule'
-  const [historyFilter, setHistoryFilter] = useState('all'); // 'all' | 'income' | 'expense'
+  const [activeTab, setActiveTab] = useState('overview');
+  const [historyFilter, setHistoryFilter] = useState('all');
   const [showQuickModal, setShowQuickModal] = useState(false);
   const [quickModalMode, setQuickModalMode] = useState('menu');
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [manageMenuOpen, setManageMenuOpen] = useState(false);
   const [manageMode, setManageMode] = useState(null);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
-  const [datePickerTarget, setDatePickerTarget] = useState('create'); // 'create' | 'edit'
+  const [datePickerTarget, setDatePickerTarget] = useState('create');
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hideAmounts, setHideAmounts] = useState(() => {
@@ -969,11 +969,7 @@ export default function App() {
   };
 
   const handleSelectTab = (tabId) => {
-    if (isStaff && tabId === 'overview') {
-      setActiveTab('budget');
-    } else {
-      setActiveTab(tabId);
-    }
+    setActiveTab(tabId);
     setManageMode(null);
     setManageMenuOpen(false);
   };
@@ -1031,7 +1027,6 @@ export default function App() {
     [profilesMap]
   );
 
-  // Kalender bulanan Airbnb untuk tab Jadwal
   const calendarMeta = useMemo(() => {
     const base = new Date();
     const dt = new Date(base.getFullYear(), base.getMonth() + calendarMonthOffset, 1);
@@ -1231,15 +1226,24 @@ export default function App() {
     return { income, expense, net: income - expense };
   }, [ledger]);
 
+  const visibleLedger = useMemo(
+    () => (isStaff ? ownStaffLedger : ledger),
+    [isStaff, ownStaffLedger, ledger]
+  );
+
   const filteredLedger = useMemo(() => {
     if (historyFilter === 'income') {
-      return ledger.filter((e) => e.entry_type === 'rent_in' || e.entry_type === 'deposit_in');
+      return visibleLedger.filter(
+        (e) => e.entry_type === 'rent_in' || e.entry_type === 'deposit_in'
+      );
     }
     if (historyFilter === 'expense') {
-      return ledger.filter((e) => e.entry_type !== 'rent_in' && e.entry_type !== 'deposit_in');
+      return visibleLedger.filter(
+        (e) => e.entry_type !== 'rent_in' && e.entry_type !== 'deposit_in'
+      );
     }
-    return ledger;
-  }, [ledger, historyFilter]);
+    return visibleLedger;
+  }, [visibleLedger, historyFilter]);
 
   const openEditEntryModal = (entry) => {
     if (entry.created_by !== session?.user?.id) {
@@ -2175,7 +2179,6 @@ export default function App() {
     </form>
   );
 
-  // Kalender Reservasi Airbnb (semua peran; edit khusus Owner/Manager, read-only untuk Staff)
   const scheduleCalendarContent = (
     <div className="space-y-3">
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
@@ -2381,11 +2384,11 @@ export default function App() {
           Lihat semua →
         </button>
       </div>
-      {ledger.length === 0 ? (
+      {visibleLedger.length === 0 ? (
         <p className="text-xs text-slate-400 py-3 text-center">Belum ada transaksi kas.</p>
       ) : (
         <ul className="divide-y divide-slate-100 text-xs">
-          {ledger.slice(0, 5).map((e) => {
+          {visibleLedger.slice(0, 5).map((e) => {
             const isIncome = e.entry_type === 'rent_in' || e.entry_type === 'deposit_in';
             return (
               <li key={e.id} className="py-2 flex items-center justify-between gap-3">
@@ -2394,7 +2397,7 @@ export default function App() {
                     {e.category || e.entry_type}
                   </div>
                   <div className="text-[11px] text-slate-500 truncate">
-                    {formatDate(e.entry_date)}
+                    {formatDate(e.entry_date)} • Oleh {getMemberLabel(e.created_by)}
                     {e.notes ? ` • ${e.notes}` : ''}
                   </div>
                 </div>
@@ -2443,11 +2446,11 @@ export default function App() {
       )}
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
-        {(isStaff ? ownStaffLedger : filteredLedger).length === 0 ? (
+        {filteredLedger.length === 0 ? (
           <p className="text-xs text-slate-400 py-6 text-center">Belum ada transaksi.</p>
         ) : (
           <ul className="divide-y divide-slate-100 text-xs">
-            {(isStaff ? ownStaffLedger : filteredLedger).map((e) => {
+            {filteredLedger.map((e) => {
               const isIncome = e.entry_type === 'rent_in' || e.entry_type === 'deposit_in';
               const isCreator = e.created_by === session.user.id;
               const expired = isOlderThanOneMonth(e);
@@ -2685,6 +2688,9 @@ export default function App() {
             ? 'Tambah Penghuni Kost'
             : 'Tambah Reservasi Vila'
           : 'Aksi Cepat';
+
+  const isEditingBookingDatePickerOpen =
+    datePickerOpen && datePickerTarget === 'edit';
 
   return (
     <div className="min-h-dvh bg-slate-200/70 sm:py-4 flex justify-center font-sans text-slate-900">
@@ -3150,7 +3156,7 @@ export default function App() {
           {/* WORKSPACE STAFF */}
           {currentProperty && isStaff && !manageMode && (
             <>
-              {activeTab === 'budget' && (
+              {activeTab === 'overview' && (
                 <div className="space-y-3">
                   <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-lg space-y-3">
                     <div>
@@ -3199,35 +3205,41 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-xs font-bold text-slate-800">Riwayat Top-Up Saya</h2>
-                      <span className="text-[10px] text-slate-400">
-                        {ownStaffBudgets.length} batch
-                      </span>
-                    </div>
-                    {ownStaffBudgets.length === 0 ? (
-                      <p className="text-xs text-slate-400">Belum ada top-up petty cash.</p>
-                    ) : (
-                      <ul className="divide-y divide-slate-100 text-xs max-h-48 overflow-y-auto">
-                        {ownStaffBudgets.map((b) => (
-                          <li key={b.id} className="py-2 flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="font-semibold text-slate-900 truncate">
-                                {b.notes || 'Top-Up Petty Cash'}
-                              </div>
-                              <div className="text-[10px] text-slate-500">
-                                {formatDate(b.period_start)} • {b.status}
-                              </div>
-                            </div>
-                            <div className="font-bold text-emerald-600 shrink-0">
-                              +{displayMoney(b.allocated_amount)}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                  {recentLedgerCard}
+                </div>
+              )}
+
+              {activeTab === 'budget' && (
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-bold text-slate-800">Riwayat Top-Up Saya</h2>
+                    <span className="text-[10px] text-slate-400">
+                      {ownStaffBudgets.length} batch
+                    </span>
                   </div>
+                  {ownStaffBudgets.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-6 text-center">
+                      Belum ada top-up petty cash.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-slate-100 text-xs">
+                      {ownStaffBudgets.map((b) => (
+                        <li key={b.id} className="py-2.5 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-900 truncate">
+                              {b.notes || 'Top-Up Petty Cash'}
+                            </div>
+                            <div className="text-[10px] text-slate-500">
+                              {formatDate(b.period_start)} • {b.status}
+                            </div>
+                          </div>
+                          <div className="font-bold text-emerald-600 shrink-0">
+                            +{displayMoney(b.allocated_amount)}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
 
@@ -3468,111 +3480,56 @@ export default function App() {
         {currentProperty && (
           <nav className="fixed sm:static bottom-0 inset-x-0 z-20 mx-auto w-full max-w-md bg-white/95 backdrop-blur border-t border-slate-100 px-2 pt-1.5 pb-2 shrink-0">
             <div className="grid grid-cols-5 items-center">
-              {isStaff ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectTab('budget')}
-                    className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      activeTab === 'budget' && !manageMode ? 'text-amber-600' : 'text-slate-400'
-                    }`}
-                  >
-                    <Icons.Wallet size={18} />
-                    <span>Budget</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectTab('history')}
-                    className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      activeTab === 'history' && !manageMode ? 'text-amber-600' : 'text-slate-400'
-                    }`}
-                  >
-                    <Icons.Receipt size={18} />
-                    <span>Riwayat</span>
-                  </button>
-                  <div className="flex justify-center -mt-6">
-                    <button
-                      type="button"
-                      onClick={openQuickActionModal}
-                      title="Catat Pengeluaran"
-                      className="w-12 h-12 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-lg flex items-center justify-center border-4 border-white"
-                    >
-                      <Icons.Plus size={22} />
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectTab('schedule')}
-                    className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      activeTab === 'schedule' && !manageMode ? 'text-amber-600' : 'text-slate-400'
-                    }`}
-                  >
-                    <Icons.Calendar size={18} />
-                    <span>Jadwal</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAccountModal(true)}
-                    className="flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-slate-400"
-                  >
-                    <Icons.User size={18} />
-                    <span>Akun</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectTab('overview')}
-                    className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      activeTab === 'overview' && !manageMode ? 'text-amber-600' : 'text-slate-400'
-                    }`}
-                  >
-                    <Icons.Home size={18} />
-                    <span>Beranda</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectTab('history')}
-                    className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      activeTab === 'history' && !manageMode ? 'text-amber-600' : 'text-slate-400'
-                    }`}
-                  >
-                    <Icons.Receipt size={18} />
-                    <span>Riwayat</span>
-                  </button>
-                  <div className="flex justify-center -mt-6">
-                    <button
-                      type="button"
-                      onClick={openQuickActionModal}
-                      title="Aksi Cepat"
-                      className="w-12 h-12 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-lg flex items-center justify-center border-4 border-white"
-                    >
-                      <Icons.Plus size={22} />
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectTab('budget')}
-                    className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      activeTab === 'budget' && !manageMode ? 'text-amber-600' : 'text-slate-400'
-                    }`}
-                  >
-                    <Icons.Wallet size={18} />
-                    <span>Budget</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectTab('schedule')}
-                    className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      activeTab === 'schedule' && !manageMode ? 'text-amber-600' : 'text-slate-400'
-                    }`}
-                  >
-                    <Icons.Calendar size={18} />
-                    <span>Jadwal</span>
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                onClick={() => handleSelectTab('overview')}
+                className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
+                  activeTab === 'overview' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                }`}
+              >
+                <Icons.Home size={18} />
+                <span>Beranda</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectTab('history')}
+                className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
+                  activeTab === 'history' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                }`}
+              >
+                <Icons.Receipt size={18} />
+                <span>Riwayat</span>
+              </button>
+              <div className="flex justify-center -mt-6">
+                <button
+                  type="button"
+                  onClick={openQuickActionModal}
+                  title={isStaff ? 'Catat Pengeluaran' : 'Aksi Cepat'}
+                  className="w-12 h-12 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-lg flex items-center justify-center border-4 border-white"
+                >
+                  <Icons.Plus size={22} />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectTab('budget')}
+                className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
+                  activeTab === 'budget' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                }`}
+              >
+                <Icons.Wallet size={18} />
+                <span>Budget</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectTab('schedule')}
+                className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
+                  activeTab === 'schedule' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                }`}
+              >
+                <Icons.Calendar size={18} />
+                <span>Jadwal</span>
+              </button>
             </div>
           </nav>
         )}
@@ -3602,7 +3559,7 @@ export default function App() {
           }}
         />
 
-        {/* Modal Akun (terintegrasi dengan Keluar) */}
+        {/* Modal Akun */}
         {showAccountModal && (
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
             <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3 max-h-[88dvh] overflow-y-auto">
@@ -3717,8 +3674,8 @@ export default function App() {
           </div>
         )}
 
-        {/* Modal Edit Reservasi (Owner / Manager) */}
-        {editingBooking && canEditBookings && (
+        {/* Modal Edit Reservasi (disembunyikan sementara saat kalender edit terbuka) */}
+        {editingBooking && canEditBookings && !isEditingBookingDatePickerOpen && (
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
             <form
               onSubmit={handleSaveEditedBooking}
