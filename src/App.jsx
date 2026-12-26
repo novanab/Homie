@@ -441,123 +441,138 @@ function MonthGridPanel({
   );
 
   return (
-    <div className="w-1/3 shrink-0 space-y-1">
-      {layouts.map(({ week, segments, overflowCounts }, wIdx) => {
-        const hasLanes = segments.length > 0;
-        const hasSecondLane = segments.some((s) => s.lane >= 1);
-        const barAreaHeight = hasSecondLane ? 54 : hasLanes ? 28 : 0;
+    <div className="w-1/3 shrink-0 space-y-2">
+      <div className="px-0.5">
+        <h2 className="text-base font-bold text-slate-900 capitalize truncate">{meta.label}</h2>
+        <p className="text-[12px] text-slate-500">
+          Swipe ganti bulan • Check-out ½ hari ala Airbnb
+        </p>
+      </div>
 
-        return (
-          <div
-            key={`week-${meta.year}-${meta.month}-${wIdx}`}
-            className="relative rounded-xl border border-slate-100 bg-slate-50/40 overflow-hidden"
-          >
-            <div className="grid grid-cols-7">
-              {week.map((cell, cIdx) => {
-                if (cell.type === 'empty') {
-                  return (
-                    <div
-                      key={cell.key}
-                      className="h-16 border-r last:border-r-0 border-slate-100/70"
-                    />
+      <div className="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400">
+        {['M', 'S', 'S', 'R', 'K', 'J', 'S'].map((d, i) => (
+          <div key={`${d}-${i}`}>{d}</div>
+        ))}
+      </div>
+
+      <div className="space-y-1">
+        {layouts.map(({ week, segments, overflowCounts }, wIdx) => {
+          const hasLanes = segments.length > 0;
+          const hasSecondLane = segments.some((s) => s.lane >= 1);
+          const barAreaHeight = hasSecondLane ? 54 : hasLanes ? 28 : 0;
+
+          return (
+            <div
+              key={`week-${meta.year}-${meta.month}-${wIdx}`}
+              className="relative rounded-xl border border-slate-100 bg-slate-50/40 overflow-hidden"
+            >
+              <div className="grid grid-cols-7">
+                {week.map((cell, cIdx) => {
+                  if (cell.type === 'empty') {
+                    return (
+                      <div
+                        key={cell.key}
+                        className="h-16 border-r last:border-r-0 border-slate-100/70"
+                      />
+                    );
+                  }
+                  const isSelected = selectedCalendarDate === cell.iso;
+                  const extraCount = overflowCounts[cIdx] || 0;
+                  const isCheckoutDay = filteredCalendarBookings.some(
+                    (b) => b.check_out === cell.iso
                   );
-                }
-                const isSelected = selectedCalendarDate === cell.iso;
-                const extraCount = overflowCounts[cIdx] || 0;
-                const isCheckoutDay = filteredCalendarBookings.some(
-                  (b) => b.check_out === cell.iso
-                );
-
-                return (
-                  <button
-                    key={cell.key}
-                    type="button"
-                    onClick={() => onSelectDate(cell.iso)}
-                    className={`h-16 pt-1.5 px-1 flex flex-col items-center justify-between border-r last:border-r-0 border-slate-100/70 transition ${
-                      isSelected
-                        ? 'bg-amber-50/90 ring-1 ring-inset ring-slate-900/30'
-                        : 'hover:bg-slate-100/60'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1">
-                      <span
-                        className={`text-[12px] font-bold leading-none px-1.5 py-0.5 rounded-full ${
-                          isSelected ? 'bg-slate-900 text-white' : 'text-slate-700'
-                        }`}
-                      >
-                        {cell.day}
-                      </span>
-                      {isCheckoutDay && (
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-amber-500"
-                          title="Ada check-out"
-                        />
-                      )}
-                    </div>
-                    {extraCount > 0 && (
-                      <span className="text-[10px] font-bold text-slate-600 bg-slate-200/80 rounded-full px-1.5 leading-tight mb-0.5">
-                        +{extraCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {barAreaHeight > 0 && (
-              <div
-                className="pointer-events-none relative -mt-7 mb-1 mx-0.5"
-                style={{ height: barAreaHeight }}
-              >
-                {segments.map((seg) => {
-                  const style = getBookingBarStyle(seg.booking.status);
-                  const initial = (seg.booking.guest_name || '?').trim().charAt(0).toUpperCase();
-                  const leftPct = (seg.startFrac / 7) * 100;
-                  const widthPct = (seg.spanFrac / 7) * 100;
-                  const topPx = seg.lane * 28;
 
                   return (
                     <button
-                      key={seg.key}
+                      key={cell.key}
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (canEditBookings) {
-                          onEditBooking(seg.booking);
-                        } else {
-                          onSelectDate(seg.booking.check_in);
-                        }
-                      }}
-                      style={{
-                        left: `calc(${leftPct}% + 1px)`,
-                        width: `calc(${widthPct}% - 2px)`,
-                        top: `${topPx}px`,
-                      }}
-                      className={`pointer-events-auto absolute h-6 flex items-center gap-1 px-1.5 text-[11px] font-bold shadow-xs transition active:scale-[0.98] overflow-hidden ${
-                        style.bar
-                      } ${seg.isActualCheckIn ? 'rounded-l-full' : 'rounded-l-sm'} ${
-                        seg.isActualCheckOut ? 'rounded-r-full' : 'rounded-r-sm'
+                      onClick={() => onSelectDate(cell.iso)}
+                      className={`h-16 pt-1.5 px-1 flex flex-col items-center justify-between border-r last:border-r-0 border-slate-100/70 transition ${
+                        isSelected
+                          ? 'bg-amber-50/90 ring-1 ring-inset ring-slate-900/30'
+                          : 'hover:bg-slate-100/60'
                       }`}
-                      title={`${seg.booking.guest_name} (${formatDate(seg.booking.check_in)} → ${formatDate(seg.booking.check_out)})`}
                     >
-                      <span
-                        className={`w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 ${style.badge}`}
-                      >
-                        {initial}
-                      </span>
-                      {seg.isCheckoutOnlyPiece ? (
-                        <span className="text-[10px] leading-none opacity-85 shrink-0">↗</span>
-                      ) : (
-                        <span className="truncate">{seg.booking.guest_name}</span>
+                      <div className="flex items-center gap-1">
+                        <span
+                          className={`text-[12px] font-bold leading-none px-1.5 py-0.5 rounded-full ${
+                            isSelected ? 'bg-slate-900 text-white' : 'text-slate-700'
+                          }`}
+                        >
+                          {cell.day}
+                        </span>
+                        {isCheckoutDay && (
+                          <span
+                            className="w-1.5 h-1.5 rounded-full bg-amber-500"
+                            title="Ada check-out"
+                          />
+                        )}
+                      </div>
+                      {extraCount > 0 && (
+                        <span className="text-[10px] font-bold text-slate-600 bg-slate-200/80 rounded-full px-1.5 leading-tight mb-0.5">
+                          +{extraCount}
+                        </span>
                       )}
                     </button>
                   );
                 })}
               </div>
-            )}
-          </div>
-        );
-      })}
+
+              {barAreaHeight > 0 && (
+                <div
+                  className="pointer-events-none relative -mt-7 mb-1 mx-0.5"
+                  style={{ height: barAreaHeight }}
+                >
+                  {segments.map((seg) => {
+                    const style = getBookingBarStyle(seg.booking.status);
+                    const initial = (seg.booking.guest_name || '?').trim().charAt(0).toUpperCase();
+                    const leftPct = (seg.startFrac / 7) * 100;
+                    const widthPct = (seg.spanFrac / 7) * 100;
+                    const topPx = seg.lane * 28;
+
+                    return (
+                      <button
+                        key={seg.key}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (canEditBookings) {
+                            onEditBooking(seg.booking);
+                          } else {
+                            onSelectDate(seg.booking.check_in);
+                          }
+                        }}
+                        style={{
+                          left: `calc(${leftPct}% + 1px)`,
+                          width: `calc(${widthPct}% - 2px)`,
+                          top: `${topPx}px`,
+                        }}
+                        className={`pointer-events-auto absolute h-6 flex items-center gap-1 px-1.5 text-[11px] font-bold shadow-xs transition active:scale-[0.98] overflow-hidden ${
+                          style.bar
+                        } ${seg.isActualCheckIn ? 'rounded-l-full' : 'rounded-l-sm'} ${
+                          seg.isActualCheckOut ? 'rounded-r-full' : 'rounded-r-sm'
+                        }`}
+                        title={`${seg.booking.guest_name} (${formatDate(seg.booking.check_in)} → ${formatDate(seg.booking.check_out)})`}
+                      >
+                        <span
+                          className={`w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 ${style.badge}`}
+                        >
+                          {initial}
+                        </span>
+                        {seg.isCheckoutOnlyPiece ? (
+                          <span className="text-[10px] leading-none opacity-85 shrink-0">↗</span>
+                        ) : (
+                          <span className="truncate">{seg.booking.guest_name}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -795,6 +810,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
   const manageMenuRef = useRef(null);
+  const accountMenuRef = useRef(null);
   const mainScrollRef = useRef(null);
   const touchStartYRef = useRef(null);
   const calSwipeRef = useRef({ x: 0, y: 0, active: false, locked: false });
@@ -808,6 +824,7 @@ export default function App() {
   const [historyFilter, setHistoryFilter] = useState('all');
   const [showQuickModal, setShowQuickModal] = useState(false);
   const [quickModalMode, setQuickModalMode] = useState('menu');
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [manageMenuOpen, setManageMenuOpen] = useState(false);
   const [manageMode, setManageMode] = useState(null);
@@ -959,15 +976,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!manageMenuOpen) return;
+    if (!manageMenuOpen && !accountMenuOpen) return;
     const onDocClick = (e) => {
-      if (manageMenuRef.current && !manageMenuRef.current.contains(e.target)) {
+      if (manageMenuOpen && manageMenuRef.current && !manageMenuRef.current.contains(e.target)) {
         setManageMenuOpen(false);
+      }
+      if (accountMenuOpen && accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+        setAccountMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
-  }, [manageMenuOpen]);
+  }, [manageMenuOpen, accountMenuOpen]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -1236,6 +1256,7 @@ export default function App() {
   const openManageMode = (mode) => {
     setManageMode(mode);
     setManageMenuOpen(false);
+    setAccountMenuOpen(false);
     setShowAccountModal(false);
   };
 
@@ -1243,6 +1264,7 @@ export default function App() {
     setActiveTab(tabId);
     setManageMode(null);
     setManageMenuOpen(false);
+    setAccountMenuOpen(false);
   };
 
   const openQuickActionModal = () => {
@@ -2608,46 +2630,36 @@ export default function App() {
         onTouchEnd={handleCalendarTouchEnd}
         className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 space-y-3 touch-pan-y select-none overflow-hidden"
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-slate-900 capitalize truncate">
-              {calendarMeta.label}
-            </h2>
-            <p className="text-[12px] text-slate-500">
-              Swipe ganti bulan • Check-out ½ hari ala Airbnb
-            </p>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => commitMonthStep(-1)}
-              className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
-              aria-label="Bulan sebelumnya"
-            >
-              <Icons.ChevronLeft size={17} />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (calCommitTimerRef.current) clearTimeout(calCommitTimerRef.current);
-                setCalendarCommitDir(0);
-                setCalendarSwipeOffset(0);
-                setCalendarMonthOffset(0);
-                setSelectedCalendarDate('');
-              }}
-              className="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
-            >
-              Hari ini
-            </button>
-            <button
-              type="button"
-              onClick={() => commitMonthStep(1)}
-              className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
-              aria-label="Bulan berikutnya"
-            >
-              <Icons.ChevronRight size={17} />
-            </button>
-          </div>
+        <div className="flex items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => commitMonthStep(-1)}
+            className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+            aria-label="Bulan sebelumnya"
+          >
+            <Icons.ChevronLeft size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (calCommitTimerRef.current) clearTimeout(calCommitTimerRef.current);
+              setCalendarCommitDir(0);
+              setCalendarSwipeOffset(0);
+              setCalendarMonthOffset(0);
+              setSelectedCalendarDate('');
+            }}
+            className="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            Hari ini
+          </button>
+          <button
+            type="button"
+            onClick={() => commitMonthStep(1)}
+            className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+            aria-label="Bulan berikutnya"
+          >
+            <Icons.ChevronRight size={17} />
+          </button>
         </div>
 
         {isKostProperty && units.length > 0 && (
@@ -2680,13 +2692,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400">
-          {['M', 'S', 'S', 'R', 'K', 'J', 'S'].map((d, i) => (
-            <div key={`${d}-${i}`}>{d}</div>
-          ))}
-        </div>
-
-        {/* Track Carousel 3 Bulan (prev, current, next) */}
+        {/* Track Carousel 3 Bulan (Judul + Grid ikut bergeser sinkron) */}
         <div className="overflow-hidden">
           <div
             style={{
@@ -3126,22 +3132,66 @@ export default function App() {
                   className={isRefreshing ? 'animate-spin text-amber-600' : ''}
                 />
               </button>
-              <button
-                type="button"
-                onClick={toggleHideAmounts}
-                title={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-                className="p-2.5 rounded-full text-slate-600 hover:bg-slate-100"
-              >
-                {hideAmounts ? <Icons.EyeOff size={18} /> : <Icons.Eye size={18} />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowAccountModal(true)}
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 hover:text-slate-900 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200"
-              >
-                <Icons.User size={15} />
-                <span>Akun</span>
-              </button>
+
+              <div ref={accountMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountMenuOpen((v) => !v);
+                    setManageMenuOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-slate-700 hover:text-slate-900 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200"
+                >
+                  <Icons.User size={15} />
+                  <span>Akun</span>
+                  <Icons.ChevronDown size={14} />
+                </button>
+
+                {accountMenuOpen && (
+                  <div className="absolute right-0 mt-1.5 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-[14px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setShowAccountModal(true);
+                      }}
+                      className="w-full text-left px-4 py-2.5 hover:bg-slate-50 font-semibold text-slate-700"
+                    >
+                      Profil & Email
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleHideAmounts();
+                        setAccountMenuOpen(false);
+                      }}
+                      className="w-full text-left px-4 py-2.5 hover:bg-slate-50 font-semibold text-slate-700"
+                    >
+                      {hideAmounts ? 'Tampilkan Nominal' : 'Sembunyikan Nominal'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleCopyUuid();
+                        setAccountMenuOpen(false);
+                      }}
+                      className="w-full text-left px-4 py-2.5 hover:bg-slate-50 font-semibold text-slate-700"
+                    >
+                      Salin UUID Akun
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        supabase.auth.signOut();
+                      }}
+                      className="w-full text-left px-4 py-2.5 border-t border-slate-100 text-rose-600 hover:bg-rose-50 font-semibold"
+                    >
+                      Keluar dari Akun
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -3173,7 +3223,10 @@ export default function App() {
               <div ref={manageMenuRef} className="relative shrink-0">
                 <button
                   type="button"
-                  onClick={() => setManageMenuOpen((v) => !v)}
+                  onClick={() => {
+                    setManageMenuOpen((v) => !v);
+                    setAccountMenuOpen(false);
+                  }}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
                 >
                   <Icons.Edit size={13} />
@@ -3964,7 +4017,7 @@ export default function App() {
             <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 safe-bottom shadow-2xl space-y-3.5 max-h-[88dvh] overflow-y-auto">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Akun & Preferensi</h3>
+                  <h3 className="text-base font-bold text-slate-900">Profil & Email</h3>
                   <p className="text-[13px] text-slate-500">
                     {isOwner ? 'OWNER' : isManager ? 'MANAGER' : isStaff ? 'STAFF' : 'ANGGOTA'}
                   </p>
@@ -4043,32 +4096,6 @@ export default function App() {
                   {savingEmail ? 'Mengirim...' : 'Ganti Email'}
                 </button>
               </form>
-
-              <div className="flex items-center justify-between bg-slate-50 rounded-2xl border border-slate-200/80 p-3.5 text-[15px]">
-                <div>
-                  <div className="font-bold text-slate-800">Sembunyikan Nominal</div>
-                  <div className="text-[13px] text-slate-500">Samarkan saldo di layar</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={toggleHideAmounts}
-                  className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-700"
-                >
-                  {hideAmounts ? 'Tampilkan' : 'Sembunyikan'}
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAccountModal(false);
-                  supabase.auth.signOut();
-                }}
-                className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[15px] font-bold inline-flex items-center justify-center gap-2"
-              >
-                <Icons.LogOut size={16} />
-                <span>Keluar dari Akun</span>
-              </button>
             </div>
           </div>
         )}
