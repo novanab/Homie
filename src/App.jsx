@@ -1247,6 +1247,12 @@ export default function App() {
     isOwner || (isManager && Boolean(currentMember?.can_manage_ledger));
   const canEditBookings = isOwner || isManager;
 
+  const bookingSummary = useMemo(() => {
+    const checkedIn = bookings.filter((b) => b.status === 'checked_in').length;
+    const upcoming = bookings.filter((b) => b.status === 'confirmed').length;
+    return { checkedIn, upcoming, activeTotal: checkedIn + upcoming };
+  }, [bookings]);
+
   const selectedBookingUnit = useMemo(
     () =>
       units.find((u) => u.id === (isKostProperty ? bookingUnitId : units[0]?.id)) || null,
@@ -3798,20 +3804,27 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
-                      <div className="text-[13px] text-slate-500">
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
+                      <div className="text-xs text-slate-500">
                         {isKostProperty ? 'Total Kamar' : 'Tipe Unit'}
                       </div>
-                      <div className="text-xl font-extrabold text-slate-900 mt-1">
+                      <div className="text-base font-extrabold text-slate-900 mt-1 truncate">
                         {isKostProperty ? `${units.length} kamar` : 'Full Unit'}
                       </div>
                     </div>
-                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
-                      <div className="text-[13px] text-slate-500">Reservasi Aktif</div>
-                      <div className="text-xl font-extrabold text-slate-900 mt-1">
-                        {bookings.filter((b) => b.status !== 'checked_out').length}{' '}
-                        <span className="text-[13px] font-normal text-slate-500">tamu</span>
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
+                      <div className="text-xs text-slate-500">Sedang Menginap</div>
+                      <div className="text-xl font-extrabold text-emerald-600 mt-1">
+                        {bookingSummary.checkedIn}{' '}
+                        <span className="text-xs font-normal text-slate-500">tamu</span>
+                      </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
+                      <div className="text-xs text-slate-500">Akan Datang</div>
+                      <div className="text-xl font-extrabold text-amber-600 mt-1">
+                        {bookingSummary.upcoming}{' '}
+                        <span className="text-xs font-normal text-slate-500">tamu</span>
                       </div>
                     </div>
                   </div>
