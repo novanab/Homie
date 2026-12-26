@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase';
 // ==========================================
 // IKON SVG INLINE
 // ==========================================
-const Icon = ({ path, size = 18, className = '' }) => (
+const Icon = ({ path, size = 20, className = '' }) => (
   <svg
     width={size}
     height={size}
@@ -395,10 +395,10 @@ function AirbnbDateRangePicker({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-700"
+              className="p-2 -ml-2 rounded-full hover:bg-slate-100 text-slate-700"
               aria-label="Tutup"
             >
-              <Icons.X size={18} />
+              <Icons.X size={20} />
             </button>
             <button
               type="button"
@@ -407,14 +407,14 @@ function AirbnbDateRangePicker({
                 setDraftOut('');
                 setRangeError('');
               }}
-              className="text-xs font-semibold text-slate-700 underline underline-offset-2"
+              className="text-sm font-semibold text-slate-700 underline underline-offset-2"
             >
               Hapus tanggal
             </button>
           </div>
 
           <div className="mt-3">
-            <h3 className="text-xl font-bold text-slate-900">
+            <h3 className="text-2xl font-bold text-slate-900">
               {nights > 0
                 ? `${nights} ${isKost ? 'hari' : 'malam'}`
                 : draftIn
@@ -425,7 +425,7 @@ function AirbnbDateRangePicker({
                     ? 'Pilih tanggal mulai'
                     : 'Pilih tanggal check-in'}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-[13px] text-slate-500 mt-1">
               {draftIn && draftOut
                 ? `${formatShortDateId(draftIn)} – ${formatShortDateId(draftOut)}`
                 : draftIn
@@ -433,11 +433,11 @@ function AirbnbDateRangePicker({
                   : 'Ketuk tanggal masuk lalu tanggal keluar'}
             </p>
             {rangeError && (
-              <p className="text-[11px] font-medium text-rose-600 mt-1.5">{rangeError}</p>
+              <p className="text-[13px] font-medium text-rose-600 mt-1.5">{rangeError}</p>
             )}
           </div>
 
-          <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400 mt-4">
+          <div className="grid grid-cols-7 text-center text-xs font-bold text-slate-400 mt-4">
             {dayNames.map((d, i) => (
               <div key={`${d}-${i}`}>{d}</div>
             ))}
@@ -461,7 +461,7 @@ function AirbnbDateRangePicker({
               cells.push(
                 <div
                   key={iso}
-                  className={`relative flex items-center justify-center h-10 ${
+                  className={`relative flex items-center justify-center h-11 ${
                     inRange
                       ? 'bg-slate-100'
                       : isStart && draftOut
@@ -475,7 +475,7 @@ function AirbnbDateRangePicker({
                     type="button"
                     disabled={disabled}
                     onClick={() => handleDayClick(iso)}
-                    className={`w-10 h-10 rounded-full text-xs font-semibold flex items-center justify-center transition ${
+                    className={`w-11 h-11 rounded-full text-[15px] font-semibold flex items-center justify-center transition ${
                       isStart || isEnd
                         ? 'bg-slate-900 text-white shadow-sm'
                         : disabled
@@ -491,22 +491,22 @@ function AirbnbDateRangePicker({
 
             return (
               <div key={m.key}>
-                <h4 className="text-sm font-bold text-slate-900 mb-3 capitalize">{m.label}</h4>
+                <h4 className="text-base font-bold text-slate-900 mb-3 capitalize">{m.label}</h4>
                 <div className="grid grid-cols-7 gap-y-1">{cells}</div>
               </div>
             );
           })}
         </div>
 
-        <div className="px-5 py-3.5 border-t border-slate-100 bg-white flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-t border-slate-100 bg-white flex items-center justify-between gap-3">
           <div className="min-w-0">
             {estTotal > 0 ? (
               <>
-                <div className="text-sm font-bold text-slate-900">{formatRupiah(estTotal)}</div>
-                <div className="text-[11px] text-slate-500">Estimasi {nights} malam</div>
+                <div className="text-base font-bold text-slate-900">{formatRupiah(estTotal)}</div>
+                <div className="text-xs text-slate-500">Estimasi {nights} malam</div>
               </>
             ) : (
-              <div className="text-xs text-slate-500">
+              <div className="text-[13px] text-slate-500">
                 {nights > 0 ? `${nights} ${isKost ? 'hari' : 'malam'} dipilih` : 'Belum lengkap'}
               </div>
             )}
@@ -518,7 +518,7 @@ function AirbnbDateRangePicker({
               onSave(draftIn, draftOut);
               onClose();
             }}
-            className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 shrink-0"
+            className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[15px] font-bold disabled:opacity-40 shrink-0"
           >
             Simpan
           </button>
@@ -1839,7 +1839,7 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-dvh bg-slate-50 flex items-center justify-center text-xs text-slate-500">
+      <div className="min-h-dvh bg-slate-50 flex items-center justify-center text-[15px] text-slate-500">
         Memuat Catat Homestay...
       </div>
     );
@@ -1857,8 +1857,8 @@ export default function App() {
               <Icons.Building size={28} />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">Catat Homestay</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h1 className="text-2xl font-bold text-slate-900">Catat Homestay</h1>
+              <p className="text-[13px] text-slate-500 mt-1">
                 {authMode === 'login'
                   ? 'Masuk ke akun pengelola / staff'
                   : 'Daftar akun pengelola baru'}
@@ -1868,7 +1868,7 @@ export default function App() {
 
           {toast && (
             <div
-              className={`text-xs p-2.5 rounded-xl border ${
+              className={`text-[13px] p-3 rounded-xl border ${
                 toast.tone === 'error'
                   ? 'bg-rose-50 text-rose-700 border-rose-200'
                   : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -1885,7 +1885,7 @@ export default function App() {
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:border-slate-400"
+              className="w-full border border-slate-200 bg-slate-50 rounded-xl px-4 py-3 text-[15px] outline-none focus:bg-white focus:border-slate-400"
             />
             <input
               type="password"
@@ -1893,14 +1893,14 @@ export default function App() {
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:border-slate-400"
+              className="w-full border border-slate-200 bg-slate-50 rounded-xl px-4 py-3 text-[15px] outline-none focus:bg-white focus:border-slate-400"
             />
           </div>
 
           <button
             type="submit"
             disabled={authBusy}
-            className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl py-2.5 text-sm font-bold disabled:opacity-60"
+            className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-60"
           >
             {authBusy ? 'Memproses...' : authMode === 'login' ? 'Masuk' : 'Daftar'}
           </button>
@@ -1908,7 +1908,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}
-            className="w-full text-xs text-slate-600 font-medium underline"
+            className="w-full text-[13px] text-slate-600 font-medium underline"
           >
             {authMode === 'login' ? 'Belum punya akun? Daftar' : 'Sudah punya akun? Masuk'}
           </button>
@@ -1918,13 +1918,13 @@ export default function App() {
   }
 
   const bookingFormContent = (
-    <form onSubmit={handleCreateBooking} className="space-y-2.5">
+    <form onSubmit={handleCreateBooking} className="space-y-3">
       {isKostProperty && (
         <select
           value={bookingUnitId}
           onChange={(e) => setBookingUnitId(e.target.value)}
           disabled={units.length === 0}
-          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm disabled:opacity-60"
+          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px] disabled:opacity-60"
         >
           {units.length === 0 ? (
             <option value="">Belum ada kamar Kost terdaftar</option>
@@ -1937,19 +1937,19 @@ export default function App() {
           )}
         </select>
       )}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <input
           required
           value={guestName}
           onChange={(e) => setGuestName(e.target.value)}
           placeholder={isKostProperty ? 'Nama penghuni' : 'Nama tamu'}
-          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         />
         <input
           value={guestPhone}
           onChange={(e) => setGuestPhone(e.target.value)}
           placeholder="No. HP / WA"
-          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         />
       </div>
 
@@ -1959,14 +1959,14 @@ export default function App() {
           setDatePickerTarget('create');
           setDatePickerOpen(true);
         }}
-        className="w-full rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2"
+        className="w-full rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-3 text-left transition flex items-center justify-between gap-2"
       >
         <div className="min-w-0">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
             {isKostProperty ? 'Periode Sewa' : 'Tgl Reservasi'}
           </div>
           <div
-            className={`text-sm font-medium mt-0.5 truncate ${
+            className={`text-[15px] font-medium mt-0.5 truncate ${
               checkIn && checkOut ? 'text-slate-900' : 'text-slate-500'
             }`}
           >
@@ -1980,22 +1980,22 @@ export default function App() {
           </div>
         </div>
         {checkIn && checkOut && !isKostProperty ? (
-          <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold shrink-0">
+          <span className="px-2.5 py-1 rounded-full bg-slate-900 text-white text-xs font-bold shrink-0">
             {diffNights(checkIn, checkOut)} mlm
           </span>
         ) : (
-          <Icons.Calendar size={16} className="text-slate-400 shrink-0" />
+          <Icons.Calendar size={18} className="text-slate-400 shrink-0" />
         )}
       </button>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <input
           type="number"
           min="0"
           value={totalAmount}
           onChange={(e) => setTotalAmount(e.target.value)}
           placeholder={isKostProperty ? 'Total sewa (Rp)' : 'Total menginap (Rp)'}
-          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         />
         <input
           type="number"
@@ -2003,7 +2003,7 @@ export default function App() {
           value={depositAmount}
           onChange={(e) => setDepositAmount(e.target.value)}
           placeholder="Deposit (Rp)"
-          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         />
       </div>
       {isKostProperty && (
@@ -2013,20 +2013,21 @@ export default function App() {
           value={billingMonths}
           onChange={(e) => setBillingMonths(e.target.value)}
           placeholder="Durasi bayar awal (bulan)"
-          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         />
       )}
-      <label className="flex items-center gap-2 text-xs text-slate-600">
+      <label className="flex items-center gap-2.5 text-[13px] text-slate-600">
         <input
           type="checkbox"
           checked={recordInitialCash}
           onChange={(e) => setRecordInitialCash(e.target.checked)}
+          className="w-4 h-4"
         />
         Catat sewa & deposit ke kas otomatis
       </label>
       <button
         disabled={isKostProperty && units.length === 0}
-        className="w-full bg-slate-900 text-white rounded-xl py-2.5 text-xs font-bold disabled:opacity-50"
+        className="w-full bg-slate-900 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-50"
       >
         Simpan {isKostProperty ? 'Penghuni' : 'Reservasi'}
       </button>
@@ -2034,7 +2035,7 @@ export default function App() {
   );
 
   const staffExpenseFormContent = (
-    <form onSubmit={handleStaffExpense} className="space-y-2.5">
+    <form onSubmit={handleStaffExpense} className="space-y-3">
       <div className="flex gap-2">
         <input
           type="number"
@@ -2043,12 +2044,12 @@ export default function App() {
           value={expAmount}
           onChange={(e) => setExpAmount(e.target.value)}
           placeholder="Nominal (Rp)"
-          className="flex-1 border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+          className="flex-1 border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         />
         <select
           value={expCategory}
           onChange={(e) => setExpCategory(e.target.value)}
-          className="border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-2 text-sm"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-3 text-[15px]"
         >
           <option value="laundry">Laundry</option>
           <option value="listrik">Listrik</option>
@@ -2063,21 +2064,21 @@ export default function App() {
         value={expNotes}
         onChange={(e) => setExpNotes(e.target.value)}
         placeholder="Catatan belanja"
-        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
       />
-      <button className="w-full bg-amber-600 text-white rounded-xl py-2.5 text-xs font-bold">
+      <button className="w-full bg-amber-600 text-white rounded-xl py-3 text-[15px] font-bold">
         Simpan Pengeluaran
       </button>
     </form>
   );
 
   const operationalExpenseFormContent = (
-    <form onSubmit={handleOperationalExpense} className="space-y-2.5">
-      <div className="grid grid-cols-2 gap-2">
+    <form onSubmit={handleOperationalExpense} className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <select
           value={opExpCategory}
           onChange={(e) => setOpExpCategory(e.target.value)}
-          className="border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-2 text-sm"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-3 text-[15px]"
         >
           <option value="laundry">Laundry</option>
           <option value="listrik">Listrik</option>
@@ -2092,7 +2093,7 @@ export default function App() {
           required
           value={opExpDate}
           onChange={(e) => setOpExpDate(e.target.value)}
-          className="border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-2 text-sm"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-3 text-[15px]"
         />
       </div>
       <input
@@ -2102,13 +2103,13 @@ export default function App() {
         value={opExpAmount}
         onChange={(e) => setOpExpAmount(e.target.value)}
         placeholder="Nominal pengeluaran (Rp)"
-        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
       />
       {isKostProperty && units.length > 0 && (
         <select
           value={opExpUnitId}
           onChange={(e) => setOpExpUnitId(e.target.value)}
-          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         >
           <option value="">Biaya bersama properti</option>
           {units.map((u) => (
@@ -2122,21 +2123,21 @@ export default function App() {
         value={opExpNotes}
         onChange={(e) => setOpExpNotes(e.target.value)}
         placeholder="Catatan (mis. Token listrik bulan Des / Laundry sprei)"
-        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
       />
-      <button className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-2.5 text-xs font-bold">
+      <button className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-3 text-[15px] font-bold">
         Simpan Pengeluaran Operasional
       </button>
     </form>
   );
 
   const salaryFormContent = (
-    <form onSubmit={handleRecordSalary} className="space-y-2.5">
+    <form onSubmit={handleRecordSalary} className="space-y-3">
       {payableTeamMembers.length > 0 ? (
         <select
           value={salaryStaffId}
           onChange={(e) => setSalaryStaffId(e.target.value)}
-          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         >
           {payableTeamMembers.map((m) => (
             <option key={m.user_id} value={m.user_id}>
@@ -2145,11 +2146,11 @@ export default function App() {
           ))}
         </select>
       ) : (
-        <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+        <p className="text-[13px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
           Belum ada anggota tim (staff/manager) terdaftar. Tulis nama penerima di kolom catatan.
         </p>
       )}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <input
           type="number"
           required
@@ -2157,73 +2158,73 @@ export default function App() {
           value={salaryAmount}
           onChange={(e) => setSalaryAmount(e.target.value)}
           placeholder="Nominal gaji (Rp)"
-          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
         />
         <input
           type="date"
           required
           value={salaryDate}
           onChange={(e) => setSalaryDate(e.target.value)}
-          className="border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-2 text-sm"
+          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-3 text-[15px]"
         />
       </div>
       <input
         value={salaryNotes}
         onChange={(e) => setSalaryNotes(e.target.value)}
         placeholder="Catatan (mis. Gaji Des 2026 / Bonus)"
-        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
       />
-      <button className="w-full bg-rose-600 hover:bg-rose-700 text-white rounded-xl py-2.5 text-xs font-bold">
+      <button className="w-full bg-rose-600 hover:bg-rose-700 text-white rounded-xl py-3 text-[15px] font-bold">
         Simpan Pembayaran Gaji
       </button>
     </form>
   );
 
   const scheduleCalendarContent = (
-    <div className="space-y-3">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+    <div className="space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 capitalize">{calendarMeta.label}</h2>
-            <p className="text-[10px] text-slate-500">
+            <h2 className="text-base font-bold text-slate-900 capitalize">{calendarMeta.label}</h2>
+            <p className="text-[13px] text-slate-500">
               {canEditBookings
-                ? 'Ketuk tanggal untuk cek okupansi • Edit tersedia di daftar bawah'
+                ? 'Ketuk tanggal untuk cek okupansi • Edit di daftar bawah'
                 : 'Mode lihat saja (Staff)'}
             </p>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setCalendarMonthOffset((m) => m - 1)}
-              className="p-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+              className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
               aria-label="Bulan sebelumnya"
             >
-              <Icons.ChevronLeft size={15} />
+              <Icons.ChevronLeft size={18} />
             </button>
             <button
               type="button"
               onClick={() => setCalendarMonthOffset(0)}
-              className="px-2.5 py-1 rounded-xl border border-slate-200 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               Hari ini
             </button>
             <button
               type="button"
               onClick={() => setCalendarMonthOffset((m) => m + 1)}
-              className="p-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+              className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
               aria-label="Bulan berikutnya"
             >
-              <Icons.ChevronRight size={15} />
+              <Icons.ChevronRight size={18} />
             </button>
           </div>
         </div>
 
         {isKostProperty && units.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() => setCalendarUnitFilter('all')}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-full text-[13px] font-bold whitespace-nowrap ${
                 calendarUnitFilter === 'all'
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-600'
@@ -2236,7 +2237,7 @@ export default function App() {
                 key={u.id}
                 type="button"
                 onClick={() => setCalendarUnitFilter(u.id)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-full text-[13px] font-bold whitespace-nowrap ${
                   calendarUnitFilter === u.id
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-600'
@@ -2248,7 +2249,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400">
+        <div className="grid grid-cols-7 text-center text-xs font-bold text-slate-400">
           {['M', 'S', 'S', 'R', 'K', 'J', 'S'].map((d, i) => (
             <div key={`${d}-${i}`}>{d}</div>
           ))}
@@ -2274,7 +2275,7 @@ export default function App() {
                 key={iso}
                 type="button"
                 onClick={() => setSelectedCalendarDate(iso)}
-                className={`h-10 rounded-xl flex flex-col items-center justify-center text-xs font-semibold transition relative ${
+                className={`h-11 rounded-xl flex flex-col items-center justify-center text-[15px] font-semibold transition relative ${
                   isSelected
                     ? 'bg-slate-900 text-white shadow-sm'
                     : isBooked
@@ -2296,34 +2297,34 @@ export default function App() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-slate-800">
+          <h3 className="text-[15px] font-bold text-slate-800">
             Reservasi {formatShortDateId(selectedCalendarDate)}
           </h3>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-[13px] text-slate-400">
             {bookingsOnSelectedDate.length} aktif
           </span>
         </div>
 
         {bookingsOnSelectedDate.length === 0 ? (
-          <p className="text-xs text-slate-400 py-3 text-center">
+          <p className="text-[15px] text-slate-400 py-4 text-center">
             Tidak ada tamu menginap pada tanggal ini.
           </p>
         ) : (
-          <ul className="divide-y divide-slate-100 text-xs">
+          <ul className="divide-y divide-slate-100 text-[15px]">
             {bookingsOnSelectedDate.map((b) => {
               const unit = units.find((u) => u.id === b.unit_id);
               const label = isKostProperty
                 ? unit?.name || 'Kamar'
                 : currentProperty?.name || 'Vila';
               return (
-                <li key={b.id} className="py-2.5 flex items-center justify-between gap-2">
+                <li key={b.id} className="py-3 flex items-center justify-between gap-2.5">
                   <div className="min-w-0">
                     <div className="font-bold text-slate-900 truncate">
                       {b.guest_name} • {label}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[13px] text-slate-500">
                       {formatDate(b.check_in)} → {formatDate(b.check_out)} • {b.status}
                     </div>
                   </div>
@@ -2334,7 +2335,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => handleUpdateBookingStatus(b.id, 'checked_in')}
-                            className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold"
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold"
                           >
                             Check-In
                           </button>
@@ -2343,7 +2344,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => handleUpdateBookingStatus(b.id, 'checked_out')}
-                            className="px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold"
+                            className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
                           >
                             Check-Out
                           </button>
@@ -2351,14 +2352,14 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => openEditBookingModal(b)}
-                          className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+                          className="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
                           title="Edit reservasi"
                         >
-                          <Icons.Edit size={12} />
+                          <Icons.Edit size={15} />
                         </button>
                       </>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-medium">
+                      <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
                         {b.status}
                       </span>
                     )}
@@ -2373,30 +2374,30 @@ export default function App() {
   );
 
   const recentLedgerCard = (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
+    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-bold text-slate-800">Riwayat Kas Terakhir</h2>
+        <h2 className="text-[15px] font-bold text-slate-800">Riwayat Kas Terakhir</h2>
         <button
           type="button"
           onClick={() => handleSelectTab('history')}
-          className="text-[11px] font-semibold text-amber-700 hover:underline"
+          className="text-[13px] font-semibold text-amber-700 hover:underline"
         >
           Lihat semua →
         </button>
       </div>
       {visibleLedger.length === 0 ? (
-        <p className="text-xs text-slate-400 py-3 text-center">Belum ada transaksi kas.</p>
+        <p className="text-[15px] text-slate-400 py-4 text-center">Belum ada transaksi kas.</p>
       ) : (
-        <ul className="divide-y divide-slate-100 text-xs">
+        <ul className="divide-y divide-slate-100 text-[15px]">
           {visibleLedger.slice(0, 5).map((e) => {
             const isIncome = e.entry_type === 'rent_in' || e.entry_type === 'deposit_in';
             return (
-              <li key={e.id} className="py-2 flex items-center justify-between gap-3">
+              <li key={e.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="font-semibold text-slate-900 capitalize truncate">
                     {e.category || e.entry_type}
                   </div>
-                  <div className="text-[11px] text-slate-500 truncate">
+                  <div className="text-[13px] text-slate-500 truncate">
                     {formatDate(e.entry_date)} • Oleh {getMemberLabel(e.created_by)}
                     {e.notes ? ` • ${e.notes}` : ''}
                   </div>
@@ -2418,7 +2419,7 @@ export default function App() {
   );
 
   const historyTabContent = (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       {!isStaff && (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -2431,7 +2432,7 @@ export default function App() {
                 key={f.id}
                 type="button"
                 onClick={() => setHistoryFilter(f.id)}
-                className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                className={`px-3.5 py-1.5 rounded-full text-[13px] font-bold transition ${
                   historyFilter === f.id
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -2441,15 +2442,15 @@ export default function App() {
               </button>
             ))}
           </div>
-          <span className="text-[10px] text-slate-400">{filteredLedger.length} transaksi</span>
+          <span className="text-[13px] text-slate-400">{filteredLedger.length} transaksi</span>
         </div>
       )}
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
         {filteredLedger.length === 0 ? (
-          <p className="text-xs text-slate-400 py-6 text-center">Belum ada transaksi.</p>
+          <p className="text-[15px] text-slate-400 py-6 text-center">Belum ada transaksi.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 text-xs">
+          <ul className="divide-y divide-slate-100 text-[15px]">
             {filteredLedger.map((e) => {
               const isIncome = e.entry_type === 'rent_in' || e.entry_type === 'deposit_in';
               const isCreator = e.created_by === session.user.id;
@@ -2457,13 +2458,13 @@ export default function App() {
               const editedText = getEditedLabel(e);
 
               return (
-                <li key={e.id} className="py-3 space-y-1.5">
+                <li key={e.id} className="py-3.5 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 capitalize truncate">
                         {e.category || e.entry_type}
                       </div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[13px] text-slate-500">
                         {formatDate(e.entry_date)}
                         {e.notes ? ` • ${e.notes}` : ''}
                       </div>
@@ -2478,34 +2479,34 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
                     <div className="min-w-0 truncate">
                       <span>Dibuat oleh {getMemberLabel(e.created_by)}</span>
                       {editedText && <span className="text-amber-700"> • {editedText}</span>}
                     </div>
 
                     {isCreator && (
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => openEditEntryModal(e)}
-                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                          className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
                           title="Edit transaksi"
                         >
-                          <Icons.Edit size={12} />
+                          <Icons.Edit size={15} />
                         </button>
                         <button
                           type="button"
                           disabled={expired}
                           onClick={() => handleDeleteLedgerEntry(e)}
-                          className="p-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="p-2 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
                           title={
                             expired
                               ? 'Tutup buku (> 1 bulan), tidak bisa dihapus'
                               : 'Hapus transaksi'
                           }
                         >
-                          <Icons.Trash2 size={12} />
+                          <Icons.Trash2 size={15} />
                         </button>
                       </div>
                     )}
@@ -2520,18 +2521,18 @@ export default function App() {
   );
 
   const teamManageSectionContent = (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       {isOwner && (
         <form
           onSubmit={handleAddOrUpdateMember}
-          className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
+          className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold text-slate-800">Undang / Atur Anggota Tim</h2>
+            <h2 className="text-[15px] font-bold text-slate-800">Undang / Atur Anggota Tim</h2>
             <button
               type="button"
               onClick={() => setManageMode(null)}
-              className="text-[11px] font-semibold text-slate-500 hover:text-slate-800"
+              className="text-[13px] font-semibold text-slate-500 hover:text-slate-800"
             >
               Tutup
             </button>
@@ -2541,7 +2542,7 @@ export default function App() {
             value={memberUserId}
             onChange={(e) => setMemberUserId(e.target.value)}
             placeholder="UUID user_id (dari Supabase Auth)"
-            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs"
+            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[13px]"
           />
           <select
             value={memberRole}
@@ -2558,7 +2559,7 @@ export default function App() {
                 setMemberCanEditRates(false);
               }
             }}
-            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
           >
             <option value="staff">Staff (Operasional & Budget Pribadi)</option>
             <option value="manager">Manager (Koordinator)</option>
@@ -2566,8 +2567,8 @@ export default function App() {
           </select>
 
           {memberRole !== 'owner' && (
-            <div className="grid grid-cols-3 gap-1.5 text-[11px] text-slate-700">
-              <label className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-100">
+            <div className="grid grid-cols-3 gap-2 text-[13px] text-slate-700">
+              <label className="flex items-center gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                 <input
                   type="checkbox"
                   checked={memberCanViewLedger}
@@ -2575,7 +2576,7 @@ export default function App() {
                 />
                 Lihat Kas
               </label>
-              <label className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-100">
+              <label className="flex items-center gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                 <input
                   type="checkbox"
                   checked={memberCanManageLedger}
@@ -2583,7 +2584,7 @@ export default function App() {
                 />
                 Kelola Kas
               </label>
-              <label className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-100">
+              <label className="flex items-center gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                 <input
                   type="checkbox"
                   checked={memberCanEditRates}
@@ -2594,41 +2595,41 @@ export default function App() {
             </div>
           )}
 
-          <button className="w-full bg-slate-900 text-white rounded-xl py-2.5 text-xs font-bold">
+          <button className="w-full bg-slate-900 text-white rounded-xl py-3 text-[15px] font-bold">
             Simpan Anggota & Otorisasi
           </button>
         </form>
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
-        <h2 className="text-xs font-bold text-slate-800">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+        <h2 className="text-[15px] font-bold text-slate-800">
           Daftar Anggota ({propertyMembers.length})
         </h2>
-        <ul className="divide-y divide-slate-100 text-xs space-y-2">
+        <ul className="divide-y divide-slate-100 text-[15px] space-y-2.5">
           {propertyMembers.map((m) => (
-            <li key={m.id} className="pt-2.5 first:pt-0 space-y-1.5">
+            <li key={m.id} className="pt-3 first:pt-0 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="font-bold text-slate-900 truncate">
                     {getMemberLabel(m.user_id)}
                   </div>
-                  <div className="text-[10px] text-slate-500 uppercase">
+                  <div className="text-xs text-slate-500 uppercase">
                     {m.role} • {m.is_active ? 'Aktif' : 'Nonaktif'}
                   </div>
                 </div>
                 {isOwner && m.user_id !== session.user.id && (
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleToggleMemberField(m, { is_active: !m.is_active })}
-                      className="px-2 py-0.5 rounded-lg border border-slate-200 text-[10px]"
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs"
                     >
                       {m.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRemoveMember(m)}
-                      className="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 text-[10px]"
+                      className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs"
                     >
                       Hapus
                     </button>
@@ -2637,8 +2638,8 @@ export default function App() {
               </div>
 
               {isOwner && m.role !== 'owner' && (
-                <div className="flex flex-wrap gap-2 text-[10px] text-slate-600">
-                  <label className="flex items-center gap-1">
+                <div className="flex flex-wrap gap-3 text-[13px] text-slate-600">
+                  <label className="flex items-center gap-1.5">
                     <input
                       type="checkbox"
                       checked={Boolean(m.can_view_ledger)}
@@ -2648,7 +2649,7 @@ export default function App() {
                     />
                     Lihat Kas
                   </label>
-                  <label className="flex items-center gap-1">
+                  <label className="flex items-center gap-1.5">
                     <input
                       type="checkbox"
                       checked={Boolean(m.can_manage_ledger)}
@@ -2658,7 +2659,7 @@ export default function App() {
                     />
                     Kelola Kas
                   </label>
-                  <label className="flex items-center gap-1">
+                  <label className="flex items-center gap-1.5">
                     <input
                       type="checkbox"
                       checked={Boolean(m.can_edit_rates)}
@@ -2696,18 +2697,18 @@ export default function App() {
     <div className="min-h-dvh bg-slate-50 sm:bg-slate-200/70 sm:py-4 flex justify-center font-sans text-slate-900">
       <div className="w-full sm:max-w-md bg-slate-50 sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-slate-200/90 flex flex-col min-h-dvh sm:min-h-0 sm:h-[860px] sm:max-h-[92dvh] relative overflow-hidden">
         {/* Header Fixed */}
-        <header className="fixed sm:static top-0 inset-x-0 z-20 mx-auto w-full max-w-full sm:max-w-md bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 shrink-0">
+        <header className="fixed sm:static top-0 inset-x-0 z-20 mx-auto w-full max-w-full sm:max-w-md bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3.5 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 shrink-0">
-                <Icons.Building size={18} />
+              <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 shrink-0">
+                <Icons.Building size={20} />
               </div>
               <div className="min-w-0">
-                <h1 className="font-bold text-sm text-slate-900 leading-tight truncate">
+                <h1 className="font-bold text-base text-slate-900 leading-tight truncate">
                   Catat Homestay
                 </h1>
-                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 truncate">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <div className="flex items-center gap-1.5 text-xs text-slate-500 truncate">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                   <span className="truncate">
                     {isOwner ? 'OWNER' : isManager ? 'MANAGER' : isStaff ? 'STAFF' : 'TERHUBUNG'}
                   </span>
@@ -2715,16 +2716,16 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={handleManualRefresh}
                 disabled={isRefreshing}
                 title="Muat ulang data"
-                className="p-2 rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+                className="p-2.5 rounded-full text-slate-600 hover:bg-slate-100 disabled:opacity-50"
               >
                 <Icons.RefreshCw
-                  size={15}
+                  size={18}
                   className={isRefreshing ? 'animate-spin text-amber-600' : ''}
                 />
               </button>
@@ -2732,24 +2733,24 @@ export default function App() {
                 type="button"
                 onClick={toggleHideAmounts}
                 title={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-                className="p-2 rounded-full text-slate-500 hover:bg-slate-100"
+                className="p-2.5 rounded-full text-slate-600 hover:bg-slate-100"
               >
-                {hideAmounts ? <Icons.EyeOff size={16} /> : <Icons.Eye size={16} />}
+                {hideAmounts ? <Icons.EyeOff size={18} /> : <Icons.Eye size={18} />}
               </button>
               <button
                 type="button"
                 onClick={() => setShowAccountModal(true)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 hover:text-slate-900 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200"
               >
-                <Icons.User size={13} />
+                <Icons.User size={15} />
                 <span>Akun</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 shrink-0">
                 UNIT:
               </span>
               {properties.map((p) => {
@@ -2759,7 +2760,7 @@ export default function App() {
                     key={p.id}
                     type="button"
                     onClick={() => setSelectedPropertyId(p.id)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                    className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition ${
                       active
                         ? 'bg-slate-900 text-white shadow-sm'
                         : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
@@ -2776,9 +2777,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setManageMenuOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
                 >
-                  <Icons.Edit size={11} />
+                  <Icons.Edit size={13} />
                   <span>
                     {manageMode === 'units'
                       ? 'Kelola Unit'
@@ -2786,15 +2787,15 @@ export default function App() {
                         ? 'Kelola Tim'
                         : 'Kelola'}
                   </span>
-                  <Icons.ChevronDown size={12} />
+                  <Icons.ChevronDown size={14} />
                 </button>
 
                 {manageMenuOpen && (
-                  <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-2xl shadow-xl border border-slate-200 py-1 z-30 text-xs">
+                  <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-[15px]">
                     <button
                       type="button"
                       onClick={() => openManageMode('units')}
-                      className={`w-full text-left px-3.5 py-2 hover:bg-slate-50 font-semibold ${
+                      className={`w-full text-left px-4 py-2.5 hover:bg-slate-50 font-semibold ${
                         manageMode === 'units' ? 'text-amber-600' : 'text-slate-700'
                       }`}
                     >
@@ -2803,7 +2804,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => openManageMode('team')}
-                      className={`w-full text-left px-3.5 py-2 hover:bg-slate-50 font-semibold ${
+                      className={`w-full text-left px-4 py-2.5 hover:bg-slate-50 font-semibold ${
                         manageMode === 'team' ? 'text-amber-600' : 'text-slate-700'
                       }`}
                     >
@@ -2816,7 +2817,7 @@ export default function App() {
                           setManageMode(null);
                           setManageMenuOpen(false);
                         }}
-                        className="w-full text-left px-3.5 py-2 border-t border-slate-100 text-slate-500 hover:bg-slate-50"
+                        className="w-full text-left px-4 py-2.5 border-t border-slate-100 text-slate-500 hover:bg-slate-50"
                       >
                         Tutup Pengelolaan
                       </button>
@@ -2834,15 +2835,15 @@ export default function App() {
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="flex-1 overflow-y-auto pt-28 sm:pt-4 px-4 pb-24 sm:pb-6 space-y-3.5"
+          className="flex-1 overflow-y-auto pt-32 sm:pt-4 px-4 pb-28 sm:pb-6 space-y-4"
         >
           {(pullDistance > 0 || isRefreshing) && (
             <div
-              style={{ height: isRefreshing ? 40 : Math.min(56, pullDistance) }}
-              className="flex items-center justify-center gap-2 text-[11px] font-semibold text-slate-600 transition-all"
+              style={{ height: isRefreshing ? 44 : Math.min(58, pullDistance) }}
+              className="flex items-center justify-center gap-2 text-[13px] font-semibold text-slate-600 transition-all"
             >
               <Icons.RefreshCw
-                size={14}
+                size={16}
                 className={isRefreshing ? 'animate-spin text-amber-600' : 'text-slate-500'}
               />
               <span>
@@ -2857,7 +2858,7 @@ export default function App() {
 
           {toast && (
             <div
-              className={`text-xs p-3 rounded-2xl border ${
+              className={`text-[13px] p-3.5 rounded-2xl border ${
                 toast.tone === 'error'
                   ? 'bg-rose-50 text-rose-700 border-rose-200'
                   : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -2868,15 +2869,15 @@ export default function App() {
           )}
 
           {loading && !isRefreshing && (
-            <div className="text-[10px] text-slate-400 text-right">Menyinkronkan data...</div>
+            <div className="text-xs text-slate-400 text-right">Menyinkronkan data...</div>
           )}
 
           {/* MODE KELOLA UNIT */}
           {!isStaff && manageMode === 'units' && (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <form
                 onSubmit={handleCreateProperty}
-                className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
+                className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <h2 className="text-xs font-bold uppercase tracking-wide text-slate-600">
@@ -2886,7 +2887,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setManageMode(null)}
-                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800"
+                      className="text-[13px] font-semibold text-slate-500 hover:text-slate-800"
                     >
                       Tutup
                     </button>
@@ -2897,50 +2898,50 @@ export default function App() {
                     value={propName}
                     onChange={(e) => setPropName(e.target.value)}
                     placeholder="Nama kost / vila"
-                    className="flex-1 border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                    className="flex-1 border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                   />
                   <select
                     value={propType}
                     onChange={(e) => setPropType(e.target.value)}
-                    className="border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-2 text-sm"
+                    className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-3 text-[15px]"
                   >
                     <option value="kost">Kost</option>
                     <option value="villa">Vila</option>
                   </select>
                 </div>
-                <button className="w-full bg-slate-900 text-white rounded-xl py-2 text-xs font-bold">
+                <button className="w-full bg-slate-900 text-white rounded-xl py-3 text-[15px] font-bold">
                   Simpan Properti
                 </button>
               </form>
 
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
-                <h2 className="text-xs font-bold text-slate-800">
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+                <h2 className="text-[15px] font-bold text-slate-800">
                   Daftar Properti ({properties.length})
                 </h2>
-                <ul className="divide-y divide-slate-100 text-xs">
+                <ul className="divide-y divide-slate-100 text-[15px]">
                   {properties.map((p) => {
                     const isEditing = editingPropId === p.id;
                     const isSelected = p.id === selectedPropertyId;
                     return (
-                      <li key={p.id} className="py-2.5 space-y-2">
+                      <li key={p.id} className="py-3 space-y-2">
                         {isEditing ? (
                           <div className="flex items-center gap-2">
                             <input
                               value={editingPropName}
                               onChange={(e) => setEditingPropName(e.target.value)}
-                              className="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs"
+                              className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-[15px]"
                             />
                             <button
                               type="button"
                               onClick={() => handleSavePropertyName(p.id)}
-                              className="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold"
+                              className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-[13px] font-bold"
                             >
                               Simpan
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingPropId(null)}
-                              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600"
+                              className="px-3 py-2 rounded-xl border border-slate-200 text-slate-600 text-[13px]"
                             >
                               Batal
                             </button>
@@ -2948,15 +2949,15 @@ export default function App() {
                         ) : (
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="font-bold text-slate-900 truncate flex items-center gap-1.5">
+                              <div className="font-bold text-slate-900 truncate flex items-center gap-2">
                                 <span className="truncate">{p.name}</span>
                                 {isSelected && (
-                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-900 text-white shrink-0">
+                                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-900 text-white shrink-0">
                                     Aktif
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[13px] text-slate-500">
                                 {p.business_type === 'kost'
                                   ? 'Kost · Per Kamar'
                                   : 'Vila · Full Unit'}
@@ -2967,7 +2968,7 @@ export default function App() {
                                 <button
                                   type="button"
                                   onClick={() => setSelectedPropertyId(p.id)}
-                                  className="text-[11px] font-semibold text-amber-700 hover:text-amber-800 hover:underline px-1"
+                                  className="text-[13px] font-semibold text-amber-700 hover:text-amber-800 hover:underline px-1"
                                 >
                                   Aktifkan
                                 </button>
@@ -2979,20 +2980,20 @@ export default function App() {
                                     setEditingPropId(p.id);
                                     setEditingPropName(p.name);
                                   }}
-                                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                                  className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
                                   title="Ubah nama properti"
                                 >
-                                  <Icons.Edit size={13} />
+                                  <Icons.Edit size={15} />
                                 </button>
                               )}
                               {isOwner && (
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteProperty(p)}
-                                  className="p-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100"
+                                  className="p-2 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100"
                                   title="Hapus properti"
                                 >
-                                  <Icons.Trash2 size={13} />
+                                  <Icons.Trash2 size={15} />
                                 </button>
                               )}
                             </div>
@@ -3007,25 +3008,25 @@ export default function App() {
               {currentProperty && isKostProperty && (
                 <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-bold text-slate-800">
+                    <h2 className="text-[15px] font-bold text-slate-800">
                       Kelola Kamar Kost ({units.length})
                     </h2>
                     {!canEditUnits && (
-                      <span className="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                      <span className="text-xs text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full">
                         Baca saja
                       </span>
                     )}
                   </div>
 
                   {canEditUnits && (
-                    <form onSubmit={handleAddRoom} className="space-y-2">
-                      <div className="grid grid-cols-2 gap-2">
+                    <form onSubmit={handleAddRoom} className="space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <input
                           required
                           value={newUnitName}
                           onChange={(e) => setNewUnitName(e.target.value)}
                           placeholder="Nama kamar (mis. Kamar 02)"
-                          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs"
+                          className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                         />
                         <input
                           type="number"
@@ -3033,7 +3034,7 @@ export default function App() {
                           value={newUnitRate}
                           onChange={(e) => setNewUnitRate(e.target.value)}
                           placeholder="Tarif / bulan"
-                          className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs"
+                          className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                         />
                       </div>
                       <input
@@ -3043,36 +3044,36 @@ export default function App() {
                         value={newUnitBillingDay}
                         onChange={(e) => setNewUnitBillingDay(e.target.value)}
                         placeholder="Tanggal jatuh tempo (1-28)"
-                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs"
+                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                       />
-                      <button className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-2 text-xs font-bold">
+                      <button className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-3 text-[15px] font-bold">
                         + Tambah Kamar
                       </button>
                     </form>
                   )}
 
                   {units.length === 0 ? (
-                    <p className="text-xs text-slate-400">Belum ada kamar terdaftar.</p>
+                    <p className="text-[15px] text-slate-400">Belum ada kamar terdaftar.</p>
                   ) : (
-                    <ul className="divide-y divide-slate-100 text-xs">
+                    <ul className="divide-y divide-slate-100 text-[15px]">
                       {units.map((u) => {
                         const isEditing = editingUnitId === u.id;
                         return (
-                          <li key={u.id} className="py-2 space-y-2">
+                          <li key={u.id} className="py-2.5 space-y-2">
                             {isEditing ? (
                               <div className="space-y-2">
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   <input
                                     value={editUnitName}
                                     onChange={(e) => setEditUnitName(e.target.value)}
-                                    className="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs"
+                                    className="border border-slate-300 rounded-xl px-3 py-2 text-[15px]"
                                   />
                                   <input
                                     type="number"
                                     min="0"
                                     value={editUnitRate}
                                     onChange={(e) => setEditUnitRate(e.target.value)}
-                                    className="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs"
+                                    className="border border-slate-300 rounded-xl px-3 py-2 text-[15px]"
                                   />
                                 </div>
                                 <input
@@ -3082,20 +3083,20 @@ export default function App() {
                                   value={editUnitBillingDay}
                                   onChange={(e) => setEditUnitBillingDay(e.target.value)}
                                   placeholder="Jatuh tempo (1-28)"
-                                  className="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs"
+                                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-[15px]"
                                 />
-                                <div className="flex gap-1.5">
+                                <div className="flex gap-2">
                                   <button
                                     type="button"
                                     onClick={() => handleSaveRoom(u.id)}
-                                    className="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold"
+                                    className="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-[13px] font-bold"
                                   >
                                     Simpan
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setEditingUnitId(null)}
-                                    className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600"
+                                    className="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 text-[13px]"
                                   >
                                     Batal
                                   </button>
@@ -3105,7 +3106,7 @@ export default function App() {
                               <div className="flex items-center justify-between gap-2">
                                 <div>
                                   <div className="font-bold text-slate-900">{u.name}</div>
-                                  <div className="text-[10px] text-slate-500">
+                                  <div className="text-[13px] text-slate-500">
                                     {formatRupiah(u.base_rate)}/bln
                                     {u.billing_day ? ` • Jatuh tempo tgl ${u.billing_day}` : ''}
                                   </div>
@@ -3115,20 +3116,20 @@ export default function App() {
                                     <button
                                       type="button"
                                       onClick={() => startEditRoom(u)}
-                                      className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                                      className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
                                       title="Edit kamar"
                                     >
-                                      <Icons.Edit size={13} />
+                                      <Icons.Edit size={15} />
                                     </button>
                                   )}
                                   {isOwner && (
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteRoom(u)}
-                                      className="p-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100"
+                                      className="p-2 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100"
                                       title="Hapus kamar"
                                     >
-                                      <Icons.Trash2 size={13} />
+                                      <Icons.Trash2 size={15} />
                                     </button>
                                   )}
                                 </div>
@@ -3148,7 +3149,7 @@ export default function App() {
           {!isStaff && manageMode === 'team' && teamManageSectionContent}
 
           {!currentProperty && !manageMode && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 text-xs text-slate-500 text-center">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 text-[15px] text-slate-500 text-center">
               Belum ada properti aktif. Tekan <b>Kelola → Kelola Unit</b> di atas.
             </div>
           )}
@@ -3157,16 +3158,16 @@ export default function App() {
           {currentProperty && isStaff && !manageMode && (
             <>
               {activeTab === 'overview' && (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-lg space-y-3">
                     <div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[13px] text-slate-400">
                         Kas Total ({currentProperty.name})
                       </div>
-                      <div className="text-2xl font-extrabold tracking-tight mt-1">
+                      <div className="text-3xl font-extrabold tracking-tight mt-1">
                         {displayMoney(staffBudgetSummary.cumulativeCash)}
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-1">
+                      <div className="text-[13px] text-slate-400 mt-1.5">
                         Total top-up: {displayMoney(staffBudgetSummary.totalAllocated)} •{' '}
                         <span className="text-amber-400">
                           Bulan ini: {displayMoney(staffBudgetSummary.monthlySpent)}
@@ -3176,30 +3177,30 @@ export default function App() {
                   </div>
 
                   {staffBudgetSummary.level === 'over' && (
-                    <div className="text-xs bg-rose-50 text-rose-700 border border-rose-200 p-3 rounded-2xl">
+                    <div className="text-[13px] bg-rose-50 text-rose-700 border border-rose-200 p-3.5 rounded-2xl">
                       Peringatan: kas total minus (
                       {formatRupiah(Math.abs(staffBudgetSummary.cumulativeCash))}). Anda tetap
                       bisa mencatat pengeluaran.
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
-                      <div className="text-[11px] text-slate-500">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+                      <div className="text-[13px] text-slate-500">
                         Pengeluaran Tahun {staffBudgetSummary.currentYear}
                       </div>
-                      <div className="text-base font-extrabold text-slate-900 mt-0.5">
+                      <div className="text-lg font-extrabold text-slate-900 mt-1">
                         {displayMoney(staffBudgetSummary.yearlySpent)}
                       </div>
                     </div>
-                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
-                      <div className="text-[11px] text-slate-500">
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+                      <div className="text-[13px] text-slate-500">
                         Seluruh Pengeluaran Dikelola
                       </div>
-                      <div className="text-base font-extrabold text-slate-900 mt-0.5">
+                      <div className="text-lg font-extrabold text-slate-900 mt-1">
                         {displayMoney(staffBudgetSummary.totalSpent)}
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">
+                      <div className="text-xs text-slate-400 mt-0.5">
                         {staffBudgetSummary.expenseCount} transaksi
                       </div>
                     </div>
@@ -3210,26 +3211,26 @@ export default function App() {
               )}
 
               {activeTab === 'budget' && (
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-bold text-slate-800">Riwayat Top-Up Saya</h2>
-                    <span className="text-[10px] text-slate-400">
+                    <h2 className="text-[15px] font-bold text-slate-800">Riwayat Top-Up Saya</h2>
+                    <span className="text-[13px] text-slate-400">
                       {ownStaffBudgets.length} batch
                     </span>
                   </div>
                   {ownStaffBudgets.length === 0 ? (
-                    <p className="text-xs text-slate-400 py-6 text-center">
+                    <p className="text-[15px] text-slate-400 py-6 text-center">
                       Belum ada top-up petty cash.
                     </p>
                   ) : (
-                    <ul className="divide-y divide-slate-100 text-xs">
+                    <ul className="divide-y divide-slate-100 text-[15px]">
                       {ownStaffBudgets.map((b) => (
-                        <li key={b.id} className="py-2.5 flex items-center justify-between gap-2">
+                        <li key={b.id} className="py-3 flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="font-semibold text-slate-900 truncate">
                               {b.notes || 'Top-Up Petty Cash'}
                             </div>
-                            <div className="text-[10px] text-slate-500">
+                            <div className="text-[13px] text-slate-500">
                               {formatDate(b.period_start)} • {b.status}
                             </div>
                           </div>
@@ -3253,15 +3254,15 @@ export default function App() {
             <>
               {activeTab === 'overview' && (
                 <>
-                  <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-lg space-y-3">
+                  <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-lg space-y-3.5">
                     <div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[13px] text-slate-400">
                         Saldo Bersih ({currentProperty.name})
                       </div>
-                      <div className="text-2xl font-extrabold tracking-tight mt-1">
+                      <div className="text-3xl font-extrabold tracking-tight mt-1">
                         {displayMoney(ledgerSummary.net)}
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-1">
+                      <div className="text-[13px] text-slate-400 mt-1.5">
                         Mode:{' '}
                         <span className="text-amber-400 font-medium">
                           {isKostProperty ? 'Kost · Per Kamar' : 'Vila · Full Unit'}
@@ -3269,40 +3270,40 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+                    <div className="pt-3.5 border-t border-slate-800 flex items-center justify-between text-[13px]">
                       <div>
-                        <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                        <div className="text-xs uppercase tracking-wider text-slate-400">
                           Pemasukan
                         </div>
-                        <div className="font-bold text-emerald-400 mt-0.5">
+                        <div className="text-[15px] font-bold text-emerald-400 mt-0.5">
                           ↗ {displayMoney(ledgerSummary.income)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                        <div className="text-xs uppercase tracking-wider text-slate-400">
                           Pengeluaran
                         </div>
-                        <div className="font-bold text-rose-400 mt-0.5">
+                        <div className="text-[15px] font-bold text-rose-400 mt-0.5">
                           ↘ {displayMoney(ledgerSummary.expense)}
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
-                      <div className="text-[11px] text-slate-500">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+                      <div className="text-[13px] text-slate-500">
                         {isKostProperty ? 'Total Kamar' : 'Tipe Unit'}
                       </div>
-                      <div className="text-lg font-extrabold text-slate-900 mt-0.5">
+                      <div className="text-xl font-extrabold text-slate-900 mt-1">
                         {isKostProperty ? `${units.length} kamar` : 'Full Unit'}
                       </div>
                     </div>
-                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
-                      <div className="text-[11px] text-slate-500">Reservasi Aktif</div>
-                      <div className="text-lg font-extrabold text-slate-900 mt-0.5">
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+                      <div className="text-[13px] text-slate-500">Reservasi Aktif</div>
+                      <div className="text-xl font-extrabold text-slate-900 mt-1">
                         {bookings.filter((b) => b.status !== 'checked_out').length}{' '}
-                        <span className="text-xs font-normal text-slate-500">tamu</span>
+                        <span className="text-[13px] font-normal text-slate-500">tamu</span>
                       </div>
                     </div>
                   </div>
@@ -3316,17 +3317,17 @@ export default function App() {
 
               {activeTab === 'budget' &&
                 (canManageBudget ? (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <form
                       onSubmit={handleTopUp}
-                      className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
+                      className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3"
                     >
-                      <h2 className="text-xs font-bold text-slate-800">Top-Up Budget Staff</h2>
+                      <h2 className="text-[15px] font-bold text-slate-800">Top-Up Budget Staff</h2>
                       {activeStaffMembers.length > 0 ? (
                         <select
                           value={topUpStaffId}
                           onChange={(e) => setTopUpStaffId(e.target.value)}
-                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                         >
                           {activeStaffMembers.map((m) => (
                             <option key={m.user_id} value={m.user_id}>
@@ -3339,7 +3340,7 @@ export default function App() {
                           value={topUpStaffId}
                           onChange={(e) => setTopUpStaffId(e.target.value)}
                           placeholder="UUID user_id staff"
-                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs"
+                          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[13px]"
                         />
                       )}
                       <input
@@ -3348,48 +3349,49 @@ export default function App() {
                         value={topUpAmount}
                         onChange={(e) => setTopUpAmount(e.target.value)}
                         placeholder="Nominal top-up (Rp)"
-                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                       />
                       <input
                         value={topUpNotes}
                         onChange={(e) => setTopUpNotes(e.target.value)}
                         placeholder="Catatan (mis. Transfer BCA #1)"
-                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                        className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                       />
-                      <label className="flex items-center gap-2 text-xs text-slate-600">
+                      <label className="flex items-center gap-2.5 text-[13px] text-slate-600">
                         <input
                           type="checkbox"
                           checked={ignoreCarryover}
                           onChange={(e) => setIgnoreCarryover(e.target.checked)}
+                          className="w-4 h-4"
                         />
                         Abaikan potongan minus dari batch sebelumnya
                       </label>
-                      <button className="w-full bg-emerald-600 text-white rounded-xl py-2.5 text-xs font-bold">
+                      <button className="w-full bg-emerald-600 text-white rounded-xl py-3 text-[15px] font-bold">
                         Kirim Top-Up
                       </button>
                     </form>
 
-                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <h2 className="text-xs font-bold text-slate-800">
+                        <h2 className="text-[15px] font-bold text-slate-800">
                           Monitoring Petty Cash Staff
                         </h2>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[13px] text-slate-400">
                           {staffMonitoringRows.length} staf
                         </span>
                       </div>
                       {staffMonitoringRows.length === 0 ? (
-                        <p className="text-xs text-slate-400">Belum ada anggota staff.</p>
+                        <p className="text-[15px] text-slate-400">Belum ada anggota staff.</p>
                       ) : (
-                        <ul className="divide-y divide-slate-100 text-xs space-y-2">
+                        <ul className="divide-y divide-slate-100 text-[15px] space-y-2.5">
                           {staffMonitoringRows.map((row) => (
-                            <li key={row.member.id} className="pt-2 first:pt-0 space-y-1">
+                            <li key={row.member.id} className="pt-2.5 first:pt-0 space-y-1">
                               <div className="flex items-center justify-between gap-2">
                                 <div className="font-bold text-slate-900 truncate">
                                   {getMemberLabel(row.member.user_id)}
                                 </div>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                  className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${
                                     row.cumulativeCashOnHand < 0
                                       ? 'bg-rose-50 text-rose-700'
                                       : 'bg-emerald-50 text-emerald-700'
@@ -3398,7 +3400,7 @@ export default function App() {
                                   Kas Total: {displayMoney(row.cumulativeCashOnHand)}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-500">
+                              <div className="text-[13px] text-slate-500">
                                 Total terpakai: {displayMoney(row.totalSpent)}
                               </div>
                             </li>
@@ -3407,25 +3409,25 @@ export default function App() {
                       )}
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <h2 className="text-xs font-bold text-slate-800">Riwayat Top-Up</h2>
-                          <div className="text-[10px] text-slate-400">
+                          <h2 className="text-[15px] font-bold text-slate-800">Riwayat Top-Up</h2>
+                          <div className="text-[13px] text-slate-400">
                             {budgets.length} transaksi
                           </div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0">
+                        <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[13px] font-bold shrink-0">
                           Total: {displayMoney(staffTopUpSummary.grandTotal)}
                         </span>
                       </div>
 
                       {staffTopUpSummary.perStaff.length > 1 && (
-                        <div className="bg-slate-50 rounded-xl border border-slate-100 p-2.5 space-y-1.5">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <div className="bg-slate-50 rounded-xl border border-slate-100 p-3 space-y-1.5">
+                          <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
                             Rincian per Staf
                           </div>
-                          <ul className="space-y-1 text-[11px]">
+                          <ul className="space-y-1.5 text-[13px]">
                             {staffTopUpSummary.perStaff.map((item) => (
                               <li
                                 key={item.userId}
@@ -3444,16 +3446,16 @@ export default function App() {
                       )}
 
                       {budgets.length === 0 ? (
-                        <p className="text-xs text-slate-400">Belum ada riwayat top-up.</p>
+                        <p className="text-[15px] text-slate-400">Belum ada riwayat top-up.</p>
                       ) : (
-                        <ul className="divide-y divide-slate-100 text-xs max-h-56 overflow-y-auto">
+                        <ul className="divide-y divide-slate-100 text-[15px] max-h-64 overflow-y-auto">
                           {budgets.map((b) => (
-                            <li key={b.id} className="py-2 flex items-center justify-between gap-2">
+                            <li key={b.id} className="py-2.5 flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="font-semibold text-slate-900 truncate">
                                   {getMemberLabel(b.user_id)}
                                 </div>
-                                <div className="text-[10px] text-slate-500 truncate">
+                                <div className="text-[13px] text-slate-500 truncate">
                                   {formatDate(b.period_start)} • {b.status}
                                   {b.notes ? ` • ${b.notes}` : ''}
                                 </div>
@@ -3468,7 +3470,7 @@ export default function App() {
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 text-xs text-slate-500">
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 text-[15px] text-slate-500">
                     Akun Anda tidak memiliki izin mengelola budget staff.
                   </div>
                 ))}
@@ -3478,26 +3480,26 @@ export default function App() {
 
         {/* Bottom Navigation Fixed */}
         {currentProperty && (
-          <nav className="fixed sm:static bottom-0 inset-x-0 z-20 mx-auto w-full max-w-full sm:max-w-md bg-white/95 backdrop-blur border-t border-slate-100 px-2 pt-1.5 pb-2 shrink-0">
+          <nav className="fixed sm:static bottom-0 inset-x-0 z-20 mx-auto w-full max-w-full sm:max-w-md bg-white/95 backdrop-blur border-t border-slate-100 px-2 pt-2 pb-2.5 shrink-0">
             <div className="grid grid-cols-5 items-center">
               <button
                 type="button"
                 onClick={() => handleSelectTab('overview')}
-                className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
+                className={`flex flex-col items-center gap-1 py-1 text-xs font-bold ${
                   activeTab === 'overview' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                 }`}
               >
-                <Icons.Home size={18} />
+                <Icons.Home size={20} />
                 <span>Beranda</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSelectTab('history')}
-                className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
+                className={`flex flex-col items-center gap-1 py-1 text-xs font-bold ${
                   activeTab === 'history' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                 }`}
               >
-                <Icons.Receipt size={18} />
+                <Icons.Receipt size={20} />
                 <span>Riwayat</span>
               </button>
               <div className="flex justify-center -mt-6">
@@ -3505,29 +3507,29 @@ export default function App() {
                   type="button"
                   onClick={openQuickActionModal}
                   title={isStaff ? 'Catat Pengeluaran' : 'Aksi Cepat'}
-                  className="w-12 h-12 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-lg flex items-center justify-center border-4 border-white"
+                  className="w-13 h-13 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-lg flex items-center justify-center border-4 border-white"
                 >
-                  <Icons.Plus size={22} />
+                  <Icons.Plus size={24} />
                 </button>
               </div>
               <button
                 type="button"
                 onClick={() => handleSelectTab('budget')}
-                className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
+                className={`flex flex-col items-center gap-1 py-1 text-xs font-bold ${
                   activeTab === 'budget' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                 }`}
               >
-                <Icons.Wallet size={18} />
+                <Icons.Wallet size={20} />
                 <span>Budget</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSelectTab('schedule')}
-                className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
+                className={`flex flex-col items-center gap-1 py-1 text-xs font-bold ${
                   activeTab === 'schedule' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                 }`}
               >
-                <Icons.Calendar size={18} />
+                <Icons.Calendar size={20} />
                 <span>Jadwal</span>
               </button>
             </div>
@@ -3562,36 +3564,36 @@ export default function App() {
         {/* Modal Akun */}
         {showAccountModal && (
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3 max-h-[88dvh] overflow-y-auto">
+            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3.5 max-h-[88dvh] overflow-y-auto">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Akun & Preferensi</h3>
-                  <p className="text-[11px] text-slate-500">
+                  <h3 className="text-base font-bold text-slate-900">Akun & Preferensi</h3>
+                  <p className="text-[13px] text-slate-500">
                     {isOwner ? 'OWNER' : isManager ? 'MANAGER' : isStaff ? 'STAFF' : 'ANGGOTA'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAccountModal(false)}
-                  className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                  className="p-2 rounded-full bg-slate-100 text-slate-600"
                 >
-                  <Icons.X size={16} />
+                  <Icons.X size={18} />
                 </button>
               </div>
 
-              <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between gap-2">
+              <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     UUID Akun
                   </div>
-                  <div className="text-xs font-mono text-slate-700 truncate mt-0.5">
+                  <div className="text-[13px] font-mono text-slate-700 truncate mt-0.5">
                     {session.user.id}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyUuid}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold shrink-0"
+                  className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-[13px] font-bold shrink-0"
                 >
                   Salin
                 </button>
@@ -3599,26 +3601,26 @@ export default function App() {
 
               <form
                 onSubmit={handleSaveProfile}
-                className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2"
+                className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2.5"
               >
-                <div className="text-xs font-bold text-slate-800">Profil Pengguna</div>
+                <div className="text-[15px] font-bold text-slate-800">Profil Pengguna</div>
                 <input
                   value={profileFullName}
                   onChange={(e) => setProfileFullName(e.target.value)}
                   placeholder="Nama lengkap"
-                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                 />
                 <input
                   type="tel"
                   value={profilePhone}
                   onChange={(e) => setProfilePhone(e.target.value)}
                   placeholder="No. telepon / WhatsApp"
-                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                 />
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="w-full bg-slate-900 text-white rounded-xl py-2 text-xs font-bold disabled:opacity-60"
+                  className="w-full bg-slate-900 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-60"
                 >
                   {savingProfile ? 'Menyimpan...' : 'Simpan Profil'}
                 </button>
@@ -3626,34 +3628,34 @@ export default function App() {
 
               <form
                 onSubmit={handleUpdateEmail}
-                className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2"
+                className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2.5"
               >
-                <div className="text-xs font-bold text-slate-800">Email Akun</div>
+                <div className="text-[15px] font-bold text-slate-800">Email Akun</div>
                 <input
                   type="email"
                   required
                   value={accountEmail}
                   onChange={(e) => setAccountEmail(e.target.value)}
-                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                 />
                 <button
                   type="submit"
                   disabled={savingEmail}
-                  className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-2 text-xs font-bold disabled:opacity-60"
+                  className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-60"
                 >
                   {savingEmail ? 'Mengirim...' : 'Ganti Email'}
                 </button>
               </form>
 
-              <div className="flex items-center justify-between bg-slate-50 rounded-2xl border border-slate-200/80 p-3 text-xs">
+              <div className="flex items-center justify-between bg-slate-50 rounded-2xl border border-slate-200/80 p-3.5 text-[15px]">
                 <div>
                   <div className="font-bold text-slate-800">Sembunyikan Nominal</div>
-                  <div className="text-[11px] text-slate-500">Samarkan saldo di layar</div>
+                  <div className="text-[13px] text-slate-500">Samarkan saldo di layar</div>
                 </div>
                 <button
                   type="button"
                   onClick={toggleHideAmounts}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-700"
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-700"
                 >
                   {hideAmounts ? 'Tampilkan' : 'Sembunyikan'}
                 </button>
@@ -3665,9 +3667,9 @@ export default function App() {
                   setShowAccountModal(false);
                   supabase.auth.signOut();
                 }}
-                className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[15px] font-bold inline-flex items-center justify-center gap-2"
               >
-                <Icons.LogOut size={14} />
+                <Icons.LogOut size={16} />
                 <span>Keluar dari Akun</span>
               </button>
             </div>
@@ -3682,28 +3684,28 @@ export default function App() {
               className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">Edit Jadwal Reservasi</h3>
+                <h3 className="text-base font-bold text-slate-900">Edit Jadwal Reservasi</h3>
                 <button
                   type="button"
                   onClick={() => setEditingBooking(null)}
-                  className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                  className="p-2 rounded-full bg-slate-100 text-slate-600"
                 >
-                  <Icons.X size={16} />
+                  <Icons.X size={18} />
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input
                   required
                   value={editGuestName}
                   onChange={(e) => setEditGuestName(e.target.value)}
                   placeholder="Nama tamu / penghuni"
-                  className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                  className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                 />
                 <input
                   value={editGuestPhone}
                   onChange={(e) => setEditGuestPhone(e.target.value)}
                   placeholder="No. HP / WA"
-                  className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                  className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                 />
               </div>
               <button
@@ -3712,19 +3714,19 @@ export default function App() {
                   setDatePickerTarget('edit');
                   setDatePickerOpen(true);
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2.5 text-left transition flex items-center justify-between"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-3 text-left transition flex items-center justify-between"
               >
-                <div className="text-xs font-semibold text-slate-800">
+                <div className="text-[15px] font-semibold text-slate-800">
                   {editCheckIn && editCheckOut
                     ? `${formatDate(editCheckIn)} – ${formatDate(editCheckOut)}`
                     : 'Pilih rentang tanggal'}
                 </div>
-                <Icons.Calendar size={15} className="text-slate-500" />
+                <Icons.Calendar size={18} className="text-slate-500" />
               </button>
               <select
                 value={editBookingStatus}
                 onChange={(e) => setEditBookingStatus(e.target.value)}
-                className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
               >
                 <option value="confirmed">confirmed</option>
                 <option value="checked_in">checked_in</option>
@@ -3734,7 +3736,7 @@ export default function App() {
               <button
                 type="submit"
                 disabled={savingBooking}
-                className="w-full bg-slate-900 text-white rounded-xl py-2.5 text-xs font-bold disabled:opacity-60"
+                className="w-full bg-slate-900 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-60"
               >
                 {savingBooking ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
@@ -3750,48 +3752,48 @@ export default function App() {
               className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">Edit Transaksi</h3>
+                <h3 className="text-base font-bold text-slate-900">Edit Transaksi</h3>
                 <button
                   type="button"
                   onClick={() => setEditingEntry(null)}
-                  className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                  className="p-2 rounded-full bg-slate-100 text-slate-600"
                 >
-                  <Icons.X size={16} />
+                  <Icons.X size={18} />
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input
                   type="number"
                   required
                   min="1"
                   value={editEntryAmount}
                   onChange={(e) => setEditEntryAmount(e.target.value)}
-                  className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                  className="border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
                 />
                 <input
                   type="date"
                   required
                   value={editEntryDate}
                   onChange={(e) => setEditEntryDate(e.target.value)}
-                  className="border border-slate-200 bg-slate-50 rounded-xl px-2.5 py-2 text-sm"
+                  className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-3 text-[15px]"
                 />
               </div>
               <input
                 value={editEntryCategory}
                 onChange={(e) => setEditEntryCategory(e.target.value)}
                 placeholder="Kategori"
-                className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
               />
               <input
                 value={editEntryNotes}
                 onChange={(e) => setEditEntryNotes(e.target.value)}
                 placeholder="Catatan"
-                className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3.5 py-3 text-[15px]"
               />
               <button
                 type="submit"
                 disabled={savingEntry}
-                className="w-full bg-slate-900 text-white rounded-xl py-2.5 text-xs font-bold disabled:opacity-60"
+                className="w-full bg-slate-900 text-white rounded-xl py-3 text-[15px] font-bold disabled:opacity-60"
               >
                 {savingEntry ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
@@ -3802,47 +3804,47 @@ export default function App() {
         {/* Modal Quick Action Sheet */}
         {showQuickModal && currentProperty && (
           <div className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3">
+            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   {!isStaff && quickModalMode !== 'menu' && (
                     <button
                       type="button"
                       onClick={() => setQuickModalMode('menu')}
-                      className="p-1.5 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      className="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
                       title="Kembali ke menu"
                     >
-                      <Icons.ChevronLeft size={16} />
+                      <Icons.ChevronLeft size={18} />
                     </button>
                   )}
-                  <h3 className="text-sm font-bold text-slate-900 truncate">{quickModalTitle}</h3>
+                  <h3 className="text-base font-bold text-slate-900 truncate">{quickModalTitle}</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowQuickModal(false)}
-                  className="p-1.5 rounded-full bg-slate-100 text-slate-600 shrink-0"
+                  className="p-2 rounded-full bg-slate-100 text-slate-600 shrink-0"
                 >
-                  <Icons.X size={16} />
+                  <Icons.X size={18} />
                 </button>
               </div>
 
               {isStaff ? (
                 staffExpenseFormContent
               ) : quickModalMode === 'menu' ? (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <button
                     type="button"
                     onClick={() => setQuickModalMode('expense')}
-                    className="w-full flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-200 text-left transition"
+                    className="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-200 text-left transition"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                      <Icons.Receipt size={18} />
+                    <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                      <Icons.Receipt size={20} />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900">
+                      <div className="text-[15px] font-bold text-slate-900">
                         Catat Pengeluaran Operasional
                       </div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[13px] text-slate-500">
                         Laundry, listrik, snack, air, cleaning, dll.
                       </div>
                     </div>
@@ -3852,14 +3854,14 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setQuickModalMode('salary')}
-                      className="w-full flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-200 text-left transition"
+                      className="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-200 text-left transition"
                     >
-                      <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-                        <Icons.Users size={18} />
+                      <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                        <Icons.Users size={20} />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900">Catat Gaji Staff</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[15px] font-bold text-slate-900">Catat Gaji Staff</div>
+                        <div className="text-[13px] text-slate-500">
                           Khusus owner • masuk ke kas pengeluaran
                         </div>
                       </div>
@@ -3869,16 +3871,16 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setQuickModalMode('booking')}
-                    className="w-full flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left transition"
+                    className="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left transition"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
-                      <Icons.Calendar size={18} />
+                    <div className="w-11 h-11 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                      <Icons.Calendar size={20} />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900">
+                      <div className="text-[15px] font-bold text-slate-900">
                         {isKostProperty ? 'Tambah Penghuni Kost' : 'Tambah Reservasi Vila'}
                       </div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[13px] text-slate-500">
                         Pintasan ke form pemesanan unit
                       </div>
                     </div>
