@@ -64,13 +64,13 @@ const Icons = {
       }
     />
   ),
-  Settings: (p) => (
+  User: (p) => (
     <Icon
       {...p}
       path={
         <>
-          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-          <circle cx="12" cy="12" r="3" />
+          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
         </>
       }
     />
@@ -211,6 +211,7 @@ const Icons = {
   ),
   ChevronDown: (p) => <Icon {...p} path={<polyline points="6 9 12 15 18 9" />} />,
   ChevronLeft: (p) => <Icon {...p} path={<polyline points="15 18 9 12 15 6" />} />,
+  ChevronRight: (p) => <Icon {...p} path={<polyline points="9 18 15 12 9 6" />} />,
 };
 
 const formatRupiah = (n) =>
@@ -543,14 +544,15 @@ export default function App() {
   const touchStartYRef = useRef(null);
 
   // Layout & navigation
-  const [ownerTab, setOwnerTab] = useState('overview');
-  const [staffTab, setStaffTab] = useState('budget');
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'history' | 'budget' | 'schedule'
   const [historyFilter, setHistoryFilter] = useState('all'); // 'all' | 'income' | 'expense'
   const [showQuickModal, setShowQuickModal] = useState(false);
   const [quickModalMode, setQuickModalMode] = useState('menu');
+  const [showAccountModal, setShowAccountModal] = useState(false);
   const [manageMenuOpen, setManageMenuOpen] = useState(false);
   const [manageMode, setManageMode] = useState(null);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [datePickerTarget, setDatePickerTarget] = useState('create'); // 'create' | 'edit'
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hideAmounts, setHideAmounts] = useState(() => {
@@ -560,6 +562,20 @@ export default function App() {
       return false;
     }
   });
+
+  // Jadwal Kalender Airbnb
+  const [calendarMonthOffset, setCalendarMonthOffset] = useState(0);
+  const [calendarUnitFilter, setCalendarUnitFilter] = useState('all');
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [editingBooking, setEditingBooking] = useState(null);
+  const [editGuestName, setEditGuestName] = useState('');
+  const [editGuestPhone, setEditGuestPhone] = useState('');
+  const [editCheckIn, setEditCheckIn] = useState('');
+  const [editCheckOut, setEditCheckOut] = useState('');
+  const [editBookingStatus, setEditBookingStatus] = useState('confirmed');
+  const [savingBooking, setSavingBooking] = useState(false);
 
   // Data
   const [memberships, setMemberships] = useState([]);
@@ -889,6 +905,8 @@ export default function App() {
       setEditingPropId(null);
       setEditingUnitId(null);
       setEditingEntry(null);
+      setEditingBooking(null);
+      setCalendarUnitFilter('all');
       loadPropertyData(selectedPropertyId);
     }
   }, [selectedPropertyId, loadPropertyData]);
@@ -921,6 +939,7 @@ export default function App() {
   const canEditUnits = isOwner || (isManager && Boolean(currentMember?.can_edit_rates));
   const canManageBudget =
     isOwner || (isManager && Boolean(currentMember?.can_manage_ledger));
+  const canEditBookings = isOwner || isManager;
 
   const selectedBookingUnit = useMemo(
     () =>
@@ -928,23 +947,33 @@ export default function App() {
     [units, isKostProperty, bookingUnitId]
   );
 
-  const bookedRangesForSelectedUnit = useMemo(() => {
+  const bookedRangesForPicker = useMemo(() => {
+    if (datePickerTarget === 'edit' && editingBooking) {
+      return bookings.filter(
+        (b) =>
+          b.id !== editingBooking.id &&
+          b.status !== 'cancelled' &&
+          (!editingBooking.unit_id || b.unit_id === editingBooking.unit_id)
+      );
+    }
     const targetId = isKostProperty ? bookingUnitId : units[0]?.id;
     return bookings.filter(
       (b) => b.status !== 'cancelled' && (!targetId || b.unit_id === targetId)
     );
-  }, [bookings, isKostProperty, bookingUnitId, units]);
+  }, [datePickerTarget, editingBooking, bookings, isKostProperty, bookingUnitId, units]);
 
   const openManageMode = (mode) => {
     setManageMode(mode);
     setManageMenuOpen(false);
-    if (mode === 'units' && ownerTab === 'settings') {
-      setOwnerTab('overview');
-    }
+    setShowAccountModal(false);
   };
 
-  const handleSelectOwnerTab = (tabId) => {
-    setOwnerTab(tabId);
+  const handleSelectTab = (tabId) => {
+    if (isStaff && tabId === 'overview') {
+      setActiveTab('budget');
+    } else {
+      setActiveTab(tabId);
+    }
     setManageMode(null);
     setManageMenuOpen(false);
   };
@@ -1001,6 +1030,92 @@ export default function App() {
     },
     [profilesMap]
   );
+
+  // Kalender bulanan Airbnb untuk tab Jadwal
+  const calendarMeta = useMemo(() => {
+    const base = new Date();
+    const dt = new Date(base.getFullYear(), base.getMonth() + calendarMonthOffset, 1);
+    const year = dt.getFullYear();
+    const month = dt.getMonth();
+    const firstDay = dt.getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const label = new Intl.DateTimeFormat('id-ID', {
+      month: 'long',
+      year: 'numeric',
+    }).format(dt);
+    return { year, month, firstDay, daysInMonth, label };
+  }, [calendarMonthOffset]);
+
+  const filteredCalendarBookings = useMemo(() => {
+    return bookings.filter((b) => {
+      if (b.status === 'cancelled') return false;
+      if (isKostProperty && calendarUnitFilter !== 'all') {
+        return b.unit_id === calendarUnitFilter;
+      }
+      return true;
+    });
+  }, [bookings, isKostProperty, calendarUnitFilter]);
+
+  const bookingsOnSelectedDate = useMemo(() => {
+    if (!selectedCalendarDate) return filteredCalendarBookings;
+    return filteredCalendarBookings.filter(
+      (b) => selectedCalendarDate >= b.check_in && selectedCalendarDate < b.check_out
+    );
+  }, [filteredCalendarBookings, selectedCalendarDate]);
+
+  const openEditBookingModal = (b) => {
+    if (!canEditBookings) return;
+    setEditingBooking(b);
+    setEditGuestName(b.guest_name || '');
+    setEditGuestPhone(b.guest_phone || '');
+    setEditCheckIn(b.check_in || '');
+    setEditCheckOut(b.check_out || '');
+    setEditBookingStatus(b.status || 'confirmed');
+  };
+
+  const handleSaveEditedBooking = async (e) => {
+    e.preventDefault();
+    if (!editingBooking || !canEditBookings) return;
+    if (!editCheckIn || !editCheckOut || editCheckOut <= editCheckIn) {
+      return showToast('Tanggal check-out harus lebih besar dari check-in.', 'error');
+    }
+
+    const overlap =
+      editBookingStatus !== 'cancelled' &&
+      bookings.some(
+        (b) =>
+          b.id !== editingBooking.id &&
+          b.status !== 'cancelled' &&
+          (!editingBooking.unit_id || b.unit_id === editingBooking.unit_id) &&
+          b.check_in < editCheckOut &&
+          b.check_out > editCheckIn
+      );
+    if (overlap) {
+      return showToast('Rentang tanggal bentrok dengan reservasi lain.', 'error');
+    }
+
+    setSavingBooking(true);
+    try {
+      const { error } = await supabase
+        .from('bookings')
+        .update({
+          guest_name: editGuestName.trim(),
+          guest_phone: editGuestPhone.trim(),
+          check_in: editCheckIn,
+          check_out: editCheckOut,
+          status: editBookingStatus,
+        })
+        .eq('id', editingBooking.id);
+      if (error) throw error;
+      setEditingBooking(null);
+      showToast('Jadwal reservasi diperbarui.');
+      await loadPropertyData(currentProperty.id);
+    } catch (err) {
+      showToast(`Gagal memperbarui reservasi: ${err.message}`, 'error');
+    } finally {
+      setSavingBooking(false);
+    }
+  };
 
   const ownStaffLedger = useMemo(() => {
     if (!session?.user?.id) return [];
@@ -1175,7 +1290,10 @@ export default function App() {
       return showToast('Hanya pembuat transaksi yang bisa menghapus.', 'error');
     }
     if (isOlderThanOneMonth(entry)) {
-      return showToast('Transaksi lebih dari 1 bulan sudah tutup buku dan tidak bisa dihapus.', 'error');
+      return showToast(
+        'Transaksi lebih dari 1 bulan sudah tutup buku dan tidak bisa dihapus.',
+        'error'
+      );
     }
     const ok = window.confirm(
       `Hapus transaksi "${entry.category || entry.entry_type}" (${formatRupiah(entry.amount)})?`
@@ -1534,6 +1652,7 @@ export default function App() {
   };
 
   const handleUpdateBookingStatus = async (bookingId, nextStatus) => {
+    if (!canEditBookings) return showToast('Hanya owner/manager yang bisa mengubah status.', 'error');
     try {
       const { error } = await supabase
         .from('bookings')
@@ -1832,7 +1951,10 @@ export default function App() {
 
       <button
         type="button"
-        onClick={() => setDatePickerOpen(true)}
+        onClick={() => {
+          setDatePickerTarget('create');
+          setDatePickerOpen(true);
+        }}
         className="w-full rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2"
       >
         <div className="min-w-0">
@@ -2053,68 +2175,207 @@ export default function App() {
     </form>
   );
 
-  const bookingScheduleCard = (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-bold text-slate-800">Jadwal Check-In / Check-Out</h2>
-        <span className="text-[10px] text-slate-400">{bookings.length} jadwal</span>
-      </div>
-      {bookings.length === 0 ? (
-        <p className="text-xs text-slate-400 py-3 text-center">Belum ada jadwal reservasi.</p>
-      ) : (
-        <ul className="divide-y divide-slate-100 text-xs max-h-72 overflow-y-auto">
-          {bookings.map((b) => {
-            const unit = units.find((u) => u.id === b.unit_id);
-            const label = isKostProperty ? unit?.name || 'Kamar' : currentProperty?.name || 'Vila';
+  // Kalender Reservasi Airbnb (semua peran; edit khusus Owner/Manager, read-only untuk Staff)
+  const scheduleCalendarContent = (
+    <div className="space-y-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 capitalize">{calendarMeta.label}</h2>
+            <p className="text-[10px] text-slate-500">
+              {canEditBookings
+                ? 'Ketuk tanggal untuk cek okupansi • Edit tersedia di daftar bawah'
+                : 'Mode lihat saja (Staff)'}
+            </p>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setCalendarMonthOffset((m) => m - 1)}
+              className="p-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+              aria-label="Bulan sebelumnya"
+            >
+              <Icons.ChevronLeft size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCalendarMonthOffset(0)}
+              className="px-2.5 py-1 rounded-xl border border-slate-200 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
+            >
+              Hari ini
+            </button>
+            <button
+              type="button"
+              onClick={() => setCalendarMonthOffset((m) => m + 1)}
+              className="p-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+              aria-label="Bulan berikutnya"
+            >
+              <Icons.ChevronRight size={15} />
+            </button>
+          </div>
+        </div>
+
+        {isKostProperty && units.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setCalendarUnitFilter('all')}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                calendarUnitFilter === 'all'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              Semua kamar
+            </button>
+            {units.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => setCalendarUnitFilter(u.id)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                  calendarUnitFilter === u.id
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {u.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400">
+          {['M', 'S', 'S', 'R', 'K', 'J', 'S'].map((d, i) => (
+            <div key={`${d}-${i}`}>{d}</div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-7 gap-y-1">
+          {Array.from({ length: calendarMeta.firstDay }, (_, i) => (
+            <div key={`empty-${i}`} />
+          ))}
+          {Array.from({ length: calendarMeta.daysInMonth }, (_, idx) => {
+            const day = idx + 1;
+            const iso = toIsoDate(
+              new Date(calendarMeta.year, calendarMeta.month, day)
+            );
+            const dayBookings = filteredCalendarBookings.filter(
+              (b) => iso >= b.check_in && iso < b.check_out
+            );
+            const isBooked = dayBookings.length > 0;
+            const isSelected = selectedCalendarDate === iso;
+
             return (
-              <li key={b.id} className="py-2.5 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-bold text-slate-900 truncate">
-                    {b.guest_name} • {label}
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    {formatDate(b.check_in)} → {formatDate(b.check_out)}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {b.status === 'confirmed' && (
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateBookingStatus(b.id, 'checked_in')}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold"
-                    >
-                      Check-In
-                    </button>
-                  )}
-                  {b.status === 'checked_in' && (
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateBookingStatus(b.id, 'checked_out')}
-                      className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold"
-                    >
-                      Check-Out
-                    </button>
-                  )}
-                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-medium">
-                    {b.status}
-                  </span>
-                </div>
-              </li>
+              <button
+                key={iso}
+                type="button"
+                onClick={() => setSelectedCalendarDate(iso)}
+                className={`h-10 rounded-xl flex flex-col items-center justify-center text-xs font-semibold transition relative ${
+                  isSelected
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : isBooked
+                      ? 'bg-amber-50 text-amber-900 border border-amber-200/80'
+                      : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <span>{day}</span>
+                {isBooked && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
+                      isSelected ? 'bg-amber-400' : 'bg-amber-600'
+                    }`}
+                  />
+                )}
+              </button>
             );
           })}
-        </ul>
-      )}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-bold text-slate-800">
+            Reservasi {formatShortDateId(selectedCalendarDate)}
+          </h3>
+          <span className="text-[10px] text-slate-400">
+            {bookingsOnSelectedDate.length} aktif
+          </span>
+        </div>
+
+        {bookingsOnSelectedDate.length === 0 ? (
+          <p className="text-xs text-slate-400 py-3 text-center">
+            Tidak ada tamu menginap pada tanggal ini.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100 text-xs">
+            {bookingsOnSelectedDate.map((b) => {
+              const unit = units.find((u) => u.id === b.unit_id);
+              const label = isKostProperty
+                ? unit?.name || 'Kamar'
+                : currentProperty?.name || 'Vila';
+              return (
+                <li key={b.id} className="py-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 truncate">
+                      {b.guest_name} • {label}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {formatDate(b.check_in)} → {formatDate(b.check_out)} • {b.status}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {canEditBookings ? (
+                      <>
+                        {b.status === 'confirmed' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateBookingStatus(b.id, 'checked_in')}
+                            className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold"
+                          >
+                            Check-In
+                          </button>
+                        )}
+                        {b.status === 'checked_in' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateBookingStatus(b.id, 'checked_out')}
+                            className="px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold"
+                          >
+                            Check-Out
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openEditBookingModal(b)}
+                          className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+                          title="Edit reservasi"
+                        >
+                          <Icons.Edit size={12} />
+                        </button>
+                      </>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-medium">
+                        {b.status}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   );
 
-  // Ringkas di Beranda (maks 5 item, tanpa tombol edit/hapus)
   const recentLedgerCard = (
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-bold text-slate-800">Riwayat Kas Terakhir</h2>
         <button
           type="button"
-          onClick={() => handleSelectOwnerTab('history')}
+          onClick={() => handleSelectTab('history')}
           className="text-[11px] font-semibold text-amber-700 hover:underline"
         >
           Lihat semua →
@@ -2153,39 +2414,40 @@ export default function App() {
     </div>
   );
 
-  // Tab Riwayat lengkap (audit pembuat, waktu edit, edit/hapus ketat pembuat & 1 bulan)
   const historyTabContent = (
     <div className="space-y-3">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          {[
-            { id: 'all', label: 'Semua' },
-            { id: 'income', label: 'Masuk' },
-            { id: 'expense', label: 'Keluar' },
-          ].map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setHistoryFilter(f.id)}
-              className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
-                historyFilter === f.id
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+      {!isStaff && (
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            {[
+              { id: 'all', label: 'Semua' },
+              { id: 'income', label: 'Masuk' },
+              { id: 'expense', label: 'Keluar' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setHistoryFilter(f.id)}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                  historyFilter === f.id
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[10px] text-slate-400">{filteredLedger.length} transaksi</span>
         </div>
-        <span className="text-[10px] text-slate-400">{filteredLedger.length} transaksi</span>
-      </div>
+      )}
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
-        {filteredLedger.length === 0 ? (
+        {(isStaff ? ownStaffLedger : filteredLedger).length === 0 ? (
           <p className="text-xs text-slate-400 py-6 text-center">Belum ada transaksi.</p>
         ) : (
           <ul className="divide-y divide-slate-100 text-xs">
-            {filteredLedger.map((e) => {
+            {(isStaff ? ownStaffLedger : filteredLedger).map((e) => {
               const isIncome = e.entry_type === 'rent_in' || e.entry_type === 'deposit_in';
               const isCreator = e.created_by === session.user.id;
               const expired = isOlderThanOneMonth(e);
@@ -2412,105 +2674,6 @@ export default function App() {
     </div>
   );
 
-  const settingsSectionContent = (
-    <div className="space-y-3">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            UUID Akun Anda
-          </div>
-          <div className="text-xs font-mono text-slate-700 truncate mt-0.5">
-            {session.user.id}
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={handleCopyUuid}
-          className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold shrink-0"
-        >
-          Salin
-        </button>
-      </div>
-
-      <form
-        onSubmit={handleSaveProfile}
-        className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
-      >
-        <h2 className="text-xs font-bold text-slate-800">Profil Pengguna</h2>
-        <div className="space-y-2">
-          <input
-            value={profileFullName}
-            onChange={(e) => setProfileFullName(e.target.value)}
-            placeholder="Nama lengkap"
-            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
-          />
-          <input
-            type="tel"
-            value={profilePhone}
-            onChange={(e) => setProfilePhone(e.target.value)}
-            placeholder="No. telepon / WhatsApp"
-            className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={savingProfile}
-          className="w-full bg-slate-900 text-white rounded-xl py-2 text-xs font-bold disabled:opacity-60"
-        >
-          {savingProfile ? 'Menyimpan...' : 'Simpan Profil'}
-        </button>
-      </form>
-
-      <form
-        onSubmit={handleUpdateEmail}
-        className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5"
-      >
-        <h2 className="text-xs font-bold text-slate-800">Pengaturan Email Akun</h2>
-        <input
-          type="email"
-          required
-          value={accountEmail}
-          onChange={(e) => setAccountEmail(e.target.value)}
-          placeholder="Email akun"
-          className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
-        />
-        <p className="text-[11px] text-slate-500">
-          Jika verifikasi email aktif di Supabase, tautan konfirmasi akan dikirim ke email baru.
-        </p>
-        <button
-          type="submit"
-          disabled={savingEmail}
-          className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-2 text-xs font-bold disabled:opacity-60"
-        >
-          {savingEmail ? 'Mengirim...' : 'Ganti Email'}
-        </button>
-      </form>
-
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
-        <div className="flex items-center justify-between text-xs">
-          <div>
-            <div className="font-bold text-slate-800">Sembunyikan Nominal</div>
-            <div className="text-[11px] text-slate-500">Samarkan saldo & anggaran di layar</div>
-          </div>
-          <button
-            type="button"
-            onClick={toggleHideAmounts}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700"
-          >
-            {hideAmounts ? 'Tampilkan' : 'Sembunyikan'}
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={() => supabase.auth.signOut()}
-          className="w-full py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold"
-        >
-          Keluar dari Akun
-        </button>
-      </div>
-    </div>
-  );
-
   const quickModalTitle = isStaff
     ? 'Catat Pengeluaran Operasional'
     : quickModalMode === 'expense'
@@ -2546,7 +2709,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={handleManualRefresh}
@@ -2569,11 +2732,11 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={() => supabase.auth.signOut()}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 py-1.5 rounded-xl hover:bg-slate-100"
+                onClick={() => setShowAccountModal(true)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200"
               >
-                <Icons.LogOut size={14} />
-                <span>Keluar</span>
+                <Icons.User size={13} />
+                <span>Akun</span>
               </button>
             </div>
           </div>
@@ -2987,7 +3150,7 @@ export default function App() {
           {/* WORKSPACE STAFF */}
           {currentProperty && isStaff && !manageMode && (
             <>
-              {staffTab === 'budget' && (
+              {activeTab === 'budget' && (
                 <div className="space-y-3">
                   <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-lg space-y-3">
                     <div>
@@ -3068,81 +3231,15 @@ export default function App() {
                 </div>
               )}
 
-              {staffTab === 'expense' && (
-                <>
-                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
-                    <h2 className="text-xs font-bold text-slate-800">Catat Pengeluaran Harian</h2>
-                    {staffExpenseFormContent}
-                  </div>
-
-                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2">
-                    <h2 className="text-xs font-bold text-slate-800">Riwayat Pengeluaran Saya</h2>
-                    {ownStaffLedger.length === 0 ? (
-                      <p className="text-xs text-slate-400">Belum ada transaksi.</p>
-                    ) : (
-                      <ul className="divide-y divide-slate-100 text-xs max-h-64 overflow-y-auto">
-                        {ownStaffLedger.map((e) => {
-                          const expired = isOlderThanOneMonth(e);
-                          const editedText = getEditedLabel(e);
-                          return (
-                            <li key={e.id} className="py-2.5 space-y-1">
-                              <div className="flex justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="font-semibold capitalize truncate">
-                                    {e.category}
-                                  </div>
-                                  <div className="text-[11px] text-slate-500 truncate">
-                                    {formatDate(e.entry_date || e.created_at)}{' '}
-                                    {e.notes ? `• ${e.notes}` : ''}
-                                  </div>
-                                </div>
-                                <div className="font-bold text-rose-600 shrink-0">
-                                  -{displayMoney(e.amount)}
-                                </div>
-                              </div>
-                              <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
-                                <span className="truncate">
-                                  Dibuat oleh {getMemberLabel(e.created_by)}
-                                  {editedText ? ` • ${editedText}` : ''}
-                                </span>
-                                <div className="flex items-center gap-1 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => openEditEntryModal(e)}
-                                    className="p-1 rounded-lg border border-slate-200 text-slate-600"
-                                    title="Edit transaksi"
-                                  >
-                                    <Icons.Edit size={11} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={expired}
-                                    onClick={() => handleDeleteLedgerEntry(e)}
-                                    className="p-1 rounded-lg bg-rose-50 text-rose-700 disabled:opacity-40"
-                                    title={expired ? 'Tutup buku (> 1 bulan)' : 'Hapus transaksi'}
-                                  >
-                                    <Icons.Trash2 size={11} />
-                                  </button>
-                                </div>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                </>
-              )}
-
-              {staffTab === 'schedule' && bookingScheduleCard}
-              {staffTab === 'settings' && settingsSectionContent}
+              {activeTab === 'history' && historyTabContent}
+              {activeTab === 'schedule' && scheduleCalendarContent}
             </>
           )}
 
           {/* WORKSPACE OWNER / MANAGER */}
           {currentProperty && !isStaff && !manageMode && (
             <>
-              {ownerTab === 'overview' && (
+              {activeTab === 'overview' && (
                 <>
                   <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-lg space-y-3">
                     <div>
@@ -3198,14 +3295,14 @@ export default function App() {
                     </div>
                   </div>
 
-                  {bookingScheduleCard}
                   {recentLedgerCard}
                 </>
               )}
 
-              {ownerTab === 'history' && historyTabContent}
+              {activeTab === 'history' && historyTabContent}
+              {activeTab === 'schedule' && scheduleCalendarContent}
 
-              {ownerTab === 'budget' &&
+              {activeTab === 'budget' &&
                 (canManageBudget ? (
                   <div className="space-y-3">
                     <form
@@ -3363,8 +3460,6 @@ export default function App() {
                     Akun Anda tidak memiliki izin mengelola budget staff.
                   </div>
                 ))}
-
-              {ownerTab === 'settings' && settingsSectionContent}
             </>
           )}
         </main>
@@ -3377,12 +3472,9 @@ export default function App() {
                 <>
                   <button
                     type="button"
-                    onClick={() => {
-                      setStaffTab('budget');
-                      setManageMode(null);
-                    }}
+                    onClick={() => handleSelectTab('budget')}
                     className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      staffTab === 'budget' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                      activeTab === 'budget' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                     }`}
                   >
                     <Icons.Wallet size={18} />
@@ -3390,12 +3482,9 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setStaffTab('expense');
-                      setManageMode(null);
-                    }}
+                    onClick={() => handleSelectTab('history')}
                     className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      staffTab === 'expense' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                      activeTab === 'history' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                     }`}
                   >
                     <Icons.Receipt size={18} />
@@ -3413,12 +3502,9 @@ export default function App() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setStaffTab('schedule');
-                      setManageMode(null);
-                    }}
+                    onClick={() => handleSelectTab('schedule')}
                     className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      staffTab === 'schedule' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                      activeTab === 'schedule' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                     }`}
                   >
                     <Icons.Calendar size={18} />
@@ -3426,25 +3512,20 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setStaffTab('settings');
-                      setManageMode(null);
-                    }}
-                    className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      staffTab === 'settings' && !manageMode ? 'text-amber-600' : 'text-slate-400'
-                    }`}
+                    onClick={() => setShowAccountModal(true)}
+                    className="flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-slate-400"
                   >
-                    <Icons.Settings size={18} />
-                    <span>Pengaturan</span>
+                    <Icons.User size={18} />
+                    <span>Akun</span>
                   </button>
                 </>
               ) : (
                 <>
                   <button
                     type="button"
-                    onClick={() => handleSelectOwnerTab('overview')}
+                    onClick={() => handleSelectTab('overview')}
                     className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      ownerTab === 'overview' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                      activeTab === 'overview' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                     }`}
                   >
                     <Icons.Home size={18} />
@@ -3452,9 +3533,9 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleSelectOwnerTab('history')}
+                    onClick={() => handleSelectTab('history')}
                     className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      ownerTab === 'history' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                      activeTab === 'history' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                     }`}
                   >
                     <Icons.Receipt size={18} />
@@ -3472,9 +3553,9 @@ export default function App() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleSelectOwnerTab('budget')}
+                    onClick={() => handleSelectTab('budget')}
                     className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      ownerTab === 'budget' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                      activeTab === 'budget' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                     }`}
                   >
                     <Icons.Wallet size={18} />
@@ -3482,13 +3563,13 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleSelectOwnerTab('settings')}
+                    onClick={() => handleSelectTab('schedule')}
                     className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                      ownerTab === 'settings' && !manageMode ? 'text-amber-600' : 'text-slate-400'
+                      activeTab === 'schedule' && !manageMode ? 'text-amber-600' : 'text-slate-400'
                     }`}
                   >
-                    <Icons.Settings size={18} />
-                    <span>Pengaturan</span>
+                    <Icons.Calendar size={18} />
+                    <span>Jadwal</span>
                   </button>
                 </>
               )}
@@ -3499,20 +3580,210 @@ export default function App() {
         <AirbnbDateRangePicker
           open={datePickerOpen}
           onClose={() => setDatePickerOpen(false)}
-          checkIn={checkIn}
-          checkOut={checkOut}
+          checkIn={datePickerTarget === 'edit' ? editCheckIn : checkIn}
+          checkOut={datePickerTarget === 'edit' ? editCheckOut : checkOut}
           isKost={isKostProperty}
           baseRate={Number(selectedBookingUnit?.base_rate || 0)}
-          bookedRanges={bookedRangesForSelectedUnit}
+          bookedRanges={bookedRangesForPicker}
           onSave={(nextIn, nextOut) => {
-            setCheckIn(nextIn);
-            setCheckOut(nextOut);
-            if (!isKostProperty && !totalAmount && selectedBookingUnit?.base_rate > 0) {
-              const nights = diffNights(nextIn, nextOut);
-              if (nights > 0) setTotalAmount(String(nights * Number(selectedBookingUnit.base_rate)));
+            if (datePickerTarget === 'edit') {
+              setEditCheckIn(nextIn);
+              setEditCheckOut(nextOut);
+            } else {
+              setCheckIn(nextIn);
+              setCheckOut(nextOut);
+              if (!isKostProperty && !totalAmount && selectedBookingUnit?.base_rate > 0) {
+                const nights = diffNights(nextIn, nextOut);
+                if (nights > 0) {
+                  setTotalAmount(String(nights * Number(selectedBookingUnit.base_rate)));
+                }
+              }
             }
           }}
         />
+
+        {/* Modal Akun (terintegrasi dengan Keluar) */}
+        {showAccountModal && (
+          <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+            <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3 max-h-[88dvh] overflow-y-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Akun & Preferensi</h3>
+                  <p className="text-[11px] text-slate-500">
+                    {isOwner ? 'OWNER' : isManager ? 'MANAGER' : isStaff ? 'STAFF' : 'ANGGOTA'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAccountModal(false)}
+                  className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                >
+                  <Icons.X size={16} />
+                </button>
+              </div>
+
+              <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    UUID Akun
+                  </div>
+                  <div className="text-xs font-mono text-slate-700 truncate mt-0.5">
+                    {session.user.id}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyUuid}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold shrink-0"
+                >
+                  Salin
+                </button>
+              </div>
+
+              <form
+                onSubmit={handleSaveProfile}
+                className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2"
+              >
+                <div className="text-xs font-bold text-slate-800">Profil Pengguna</div>
+                <input
+                  value={profileFullName}
+                  onChange={(e) => setProfileFullName(e.target.value)}
+                  placeholder="Nama lengkap"
+                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                />
+                <input
+                  type="tel"
+                  value={profilePhone}
+                  onChange={(e) => setProfilePhone(e.target.value)}
+                  placeholder="No. telepon / WhatsApp"
+                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="w-full bg-slate-900 text-white rounded-xl py-2 text-xs font-bold disabled:opacity-60"
+                >
+                  {savingProfile ? 'Menyimpan...' : 'Simpan Profil'}
+                </button>
+              </form>
+
+              <form
+                onSubmit={handleUpdateEmail}
+                className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2"
+              >
+                <div className="text-xs font-bold text-slate-800">Email Akun</div>
+                <input
+                  type="email"
+                  required
+                  value={accountEmail}
+                  onChange={(e) => setAccountEmail(e.target.value)}
+                  className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={savingEmail}
+                  className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-2 text-xs font-bold disabled:opacity-60"
+                >
+                  {savingEmail ? 'Mengirim...' : 'Ganti Email'}
+                </button>
+              </form>
+
+              <div className="flex items-center justify-between bg-slate-50 rounded-2xl border border-slate-200/80 p-3 text-xs">
+                <div>
+                  <div className="font-bold text-slate-800">Sembunyikan Nominal</div>
+                  <div className="text-[11px] text-slate-500">Samarkan saldo di layar</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleHideAmounts}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-700"
+                >
+                  {hideAmounts ? 'Tampilkan' : 'Sembunyikan'}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAccountModal(false);
+                  supabase.auth.signOut();
+                }}
+                className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+              >
+                <Icons.LogOut size={14} />
+                <span>Keluar dari Akun</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Modal Edit Reservasi (Owner / Manager) */}
+        {editingBooking && canEditBookings && (
+          <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+            <form
+              onSubmit={handleSaveEditedBooking}
+              className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900">Edit Jadwal Reservasi</h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingBooking(null)}
+                  className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                >
+                  <Icons.X size={16} />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  required
+                  value={editGuestName}
+                  onChange={(e) => setEditGuestName(e.target.value)}
+                  placeholder="Nama tamu / penghuni"
+                  className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                />
+                <input
+                  value={editGuestPhone}
+                  onChange={(e) => setEditGuestPhone(e.target.value)}
+                  placeholder="No. HP / WA"
+                  className="border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDatePickerTarget('edit');
+                  setDatePickerOpen(true);
+                }}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2.5 text-left transition flex items-center justify-between"
+              >
+                <div className="text-xs font-semibold text-slate-800">
+                  {editCheckIn && editCheckOut
+                    ? `${formatDate(editCheckIn)} – ${formatDate(editCheckOut)}`
+                    : 'Pilih rentang tanggal'}
+                </div>
+                <Icons.Calendar size={15} className="text-slate-500" />
+              </button>
+              <select
+                value={editBookingStatus}
+                onChange={(e) => setEditBookingStatus(e.target.value)}
+                className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm"
+              >
+                <option value="confirmed">confirmed</option>
+                <option value="checked_in">checked_in</option>
+                <option value="checked_out">checked_out</option>
+                <option value="cancelled">cancelled</option>
+              </select>
+              <button
+                type="submit"
+                disabled={savingBooking}
+                className="w-full bg-slate-900 text-white rounded-xl py-2.5 text-xs font-bold disabled:opacity-60"
+              >
+                {savingBooking ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </button>
+            </form>
+          </div>
+        )}
 
         {/* Modal Edit Transaksi */}
         {editingEntry && (
