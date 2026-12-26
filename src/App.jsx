@@ -389,7 +389,7 @@ function AirbnbDateRangePicker({
 
   return (
     <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
-      <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
+      <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
         <div className="px-5 pt-4 pb-3 border-b border-slate-100">
           <div className="flex items-center justify-between">
             <button
@@ -1839,7 +1839,7 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-dvh bg-slate-200/70 flex items-center justify-center text-xs text-slate-500">
+      <div className="min-h-dvh bg-slate-50 flex items-center justify-center text-xs text-slate-500">
         Memuat Catat Homestay...
       </div>
     );
@@ -1847,10 +1847,10 @@ export default function App() {
 
   if (!session) {
     return (
-      <div className="min-h-dvh bg-slate-200/70 flex items-center justify-center p-4 font-sans text-slate-900">
+      <div className="min-h-dvh bg-slate-50 sm:bg-slate-200/70 flex items-center justify-center p-4 font-sans text-slate-900">
         <form
           onSubmit={handleAuth}
-          className="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-slate-200/80 p-6 space-y-5"
+          className="w-full sm:max-w-sm bg-white rounded-3xl shadow-xl border border-slate-200/80 p-6 space-y-5"
         >
           <div className="flex flex-col items-center text-center space-y-2">
             <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600">
@@ -2693,10 +2693,10 @@ export default function App() {
     datePickerOpen && datePickerTarget === 'edit';
 
   return (
-    <div className="min-h-dvh bg-slate-200/70 sm:py-4 flex justify-center font-sans text-slate-900">
-      <div className="w-full max-w-md bg-slate-50 sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-slate-200/90 flex flex-col min-h-dvh sm:min-h-0 sm:h-[860px] sm:max-h-[92dvh] relative overflow-hidden">
+    <div className="min-h-dvh bg-slate-50 sm:bg-slate-200/70 sm:py-4 flex justify-center font-sans text-slate-900">
+      <div className="w-full sm:max-w-md bg-slate-50 sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-slate-200/90 flex flex-col min-h-dvh sm:min-h-0 sm:h-[860px] sm:max-h-[92dvh] relative overflow-hidden">
         {/* Header Fixed */}
-        <header className="fixed sm:static top-0 inset-x-0 z-20 mx-auto w-full max-w-md bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 shrink-0">
+        <header className="fixed sm:static top-0 inset-x-0 z-20 mx-auto w-full max-w-full sm:max-w-md bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 shrink-0">
@@ -3478,7 +3478,7 @@ export default function App() {
 
         {/* Bottom Navigation Fixed */}
         {currentProperty && (
-          <nav className="fixed sm:static bottom-0 inset-x-0 z-20 mx-auto w-full max-w-md bg-white/95 backdrop-blur border-t border-slate-100 px-2 pt-1.5 pb-2 shrink-0">
+          <nav className="fixed sm:static bottom-0 inset-x-0 z-20 mx-auto w-full max-w-full sm:max-w-md bg-white/95 backdrop-blur border-t border-slate-100 px-2 pt-1.5 pb-2 shrink-0">
             <div className="grid grid-cols-5 items-center">
               <button
                 type="button"
@@ -3562,7 +3562,7 @@ export default function App() {
         {/* Modal Akun */}
         {showAccountModal && (
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-            <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3 max-h-[88dvh] overflow-y-auto">
+            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3 max-h-[88dvh] overflow-y-auto">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Akun & Preferensi</h3>
@@ -3679,7 +3679,7 @@ export default function App() {
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
             <form
               onSubmit={handleSaveEditedBooking}
-              className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+              className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-slate-900">Edit Jadwal Reservasi</h3>
@@ -3747,7 +3747,7 @@ export default function App() {
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
             <form
               onSubmit={handleSaveEditedEntry}
-              className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+              className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-slate-900">Edit Transaksi</h3>
@@ -3802,7 +3802,7 @@ export default function App() {
         {/* Modal Quick Action Sheet */}
         {showQuickModal && currentProperty && (
           <div className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-            <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3">
+            <div className="w-full sm:max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   {!isStaff && quickModalMode !== 'menu' && (
