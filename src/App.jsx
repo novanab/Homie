@@ -542,6 +542,7 @@ export default function App() {
   const manageMenuRef = useRef(null);
   const mainScrollRef = useRef(null);
   const touchStartYRef = useRef(null);
+  const calSwipeRef = useRef({ x: 0, y: 0, active: false });
 
   // Layout & navigation
   const [activeTab, setActiveTab] = useState('overview');
@@ -565,6 +566,7 @@ export default function App() {
 
   // Jadwal Kalender Airbnb
   const [calendarMonthOffset, setCalendarMonthOffset] = useState(0);
+  const [calendarSwipeOffset, setCalendarSwipeOffset] = useState(0);
   const [calendarUnitFilter, setCalendarUnitFilter] = useState('all');
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(() =>
     new Date().toISOString().slice(0, 10)
@@ -854,7 +856,7 @@ export default function App() {
   }, [session?.user?.id, isRefreshing, loadBase, selectedPropertyId, loadPropertyData, showToast]);
 
   const handleTouchStart = (e) => {
-    if (isRefreshing) return;
+    if (isRefreshing || calSwipeRef.current.active) return;
     const el = mainScrollRef.current;
     if (el && el.scrollTop <= 0) {
       touchStartYRef.current = e.touches[0].clientY;
@@ -864,7 +866,7 @@ export default function App() {
   };
 
   const handleTouchMove = (e) => {
-    if (touchStartYRef.current === null || isRefreshing) return;
+    if (calSwipeRef.current.active || touchStartYRef.current === null || isRefreshing) return;
     const el = mainScrollRef.current;
     if (!el || el.scrollTop > 0) {
       touchStartYRef.current = null;
@@ -1034,11 +1036,13 @@ export default function App() {
     const month = dt.getMonth();
     const firstDay = dt.getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const monthStartIso = toIsoDate(new Date(year, month, 1));
+    const monthEndIso = toIsoDate(new Date(year, month + 1, 1));
     const label = new Intl.DateTimeFormat('id-ID', {
       month: 'long',
       year: 'numeric',
     }).format(dt);
-    return { year, month, firstDay, daysInMonth, label };
+    return { year, month, firstDay, daysInMonth, monthStartIso, monthEndIso, label };
   }, [calendarMonthOffset]);
 
   const filteredCalendarBookings = useMemo(() => {
@@ -1051,12 +1055,47 @@ export default function App() {
     });
   }, [bookings, isKostProperty, calendarUnitFilter]);
 
+  const bookingsInViewedMonth = useMemo(() => {
+    return filteredCalendarBookings
+      .filter((b) => b.check_in < calendarMeta.monthEndIso && b.check_out > calendarMeta.monthStartIso)
+      .sort((a, b) => String(a.check_in).localeCompare(String(b.check_in)));
+  }, [filteredCalendarBookings, calendarMeta.monthStartIso, calendarMeta.monthEndIso]);
+
   const bookingsOnSelectedDate = useMemo(() => {
     if (!selectedCalendarDate) return filteredCalendarBookings;
     return filteredCalendarBookings.filter(
       (b) => selectedCalendarDate >= b.check_in && selectedCalendarDate < b.check_out
     );
   }, [filteredCalendarBookings, selectedCalendarDate]);
+
+  const handleCalendarTouchStart = (e) => {
+    const t = e.touches[0];
+    calSwipeRef.current = { x: t.clientX, y: t.clientY, active: true };
+    setPullDistance(0);
+  };
+
+  const handleCalendarTouchMove = (e) => {
+    if (!calSwipeRef.current.active) return;
+    const t = e.touches[0];
+    const dx = t.clientX - calSwipeRef.current.x;
+    const dy = t.clientY - calSwipeRef.current.y;
+    if (Math.abs(dx) > Math.abs(dy) + 8) {
+      setCalendarSwipeOffset(Math.max(-64, Math.min(64, dx * 0.45)));
+    }
+  };
+
+  const handleCalendarTouchEnd = (e) => {
+    if (!calSwipeRef.current.active) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - calSwipeRef.current.x;
+    const dy = t.clientY - calSwipeRef.current.y;
+    calSwipeRef.current.active = false;
+    setCalendarSwipeOffset(0);
+
+    if (Math.abs(dx) >= 52 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      setCalendarMonthOffset((prev) => (dx < 0 ? prev + 1 : prev - 1));
+    }
+  };
 
   const openEditBookingModal = (b) => {
     if (!canEditBookings) return;
@@ -1091,7 +1130,7 @@ export default function App() {
 
     setSavingBooking(true);
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('bookings')
         .update({
           guest_name: editGuestName.trim(),
@@ -1100,8 +1139,12 @@ export default function App() {
           check_out: editCheckOut,
           status: editBookingStatus,
         })
-        .eq('id', editingBooking.id);
+        .eq('id', editingBooking.id)
+        .select();
       if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error('Tidak ada baris yang ter-update (cek izin RLS booking).');
+      }
       setEditingBooking(null);
       showToast('Jadwal reservasi diperbarui.');
       await loadPropertyData(currentProperty.id);
@@ -1658,13 +1701,17 @@ export default function App() {
   const handleUpdateBookingStatus = async (bookingId, nextStatus) => {
     if (!canEditBookings) return showToast('Hanya owner/manager yang bisa mengubah status.', 'error');
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('bookings')
         .update({ status: nextStatus })
-        .eq('id', bookingId);
+        .eq('id', bookingId)
+        .select();
       if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error('Tidak ada baris yang ter-update.');
+      }
       showToast(`Status diubah menjadi ${nextStatus}.`);
-      loadPropertyData(currentProperty.id);
+      await loadPropertyData(currentProperty.id);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -2180,19 +2227,80 @@ export default function App() {
     </form>
   );
 
+  const renderBookingRow = (b) => {
+    const unit = units.find((u) => u.id === b.unit_id);
+    const label = isKostProperty ? unit?.name || 'Kamar' : currentProperty?.name || 'Vila';
+    return (
+      <li key={b.id} className="py-3 flex items-center justify-between gap-2.5">
+        <div className="min-w-0">
+          <div className="font-bold text-slate-900 truncate">
+            {b.guest_name} • {label}
+          </div>
+          <div className="text-[13px] text-slate-500">
+            {formatDate(b.check_in)} → {formatDate(b.check_out)} • {b.status}
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {canEditBookings ? (
+            <>
+              {b.status === 'confirmed' && (
+                <button
+                  type="button"
+                  onClick={() => handleUpdateBookingStatus(b.id, 'checked_in')}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                >
+                  Check-In
+                </button>
+              )}
+              {b.status === 'checked_in' && (
+                <button
+                  type="button"
+                  onClick={() => handleUpdateBookingStatus(b.id, 'checked_out')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
+                >
+                  Check-Out
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => openEditBookingModal(b)}
+                className="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+                title="Edit reservasi"
+              >
+                <Icons.Edit size={15} />
+              </button>
+            </>
+          ) : (
+            <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+              {b.status}
+            </span>
+          )}
+        </div>
+      </li>
+    );
+  };
+
   const scheduleCalendarContent = (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3.5">
+      <div
+        onTouchStart={handleCalendarTouchStart}
+        onTouchMove={handleCalendarTouchMove}
+        onTouchEnd={handleCalendarTouchEnd}
+        style={{
+          transform: calendarSwipeOffset ? `translateX(${calendarSwipeOffset}px)` : undefined,
+        }}
+        className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3.5 touch-pan-y select-none transition-transform duration-150"
+      >
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 capitalize">{calendarMeta.label}</h2>
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-slate-900 capitalize truncate">
+              {calendarMeta.label}
+            </h2>
             <p className="text-[13px] text-slate-500">
-              {canEditBookings
-                ? 'Ketuk tanggal untuk cek okupansi • Edit di daftar bawah'
-                : 'Mode lihat saja (Staff)'}
+              Swipe kiri/kanan ganti bulan • Ketuk tanggal
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setCalendarMonthOffset((m) => m - 1)}
@@ -2204,7 +2312,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setCalendarMonthOffset(0)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               Hari ini
             </button>
@@ -2308,65 +2416,33 @@ export default function App() {
         </div>
 
         {bookingsOnSelectedDate.length === 0 ? (
-          <p className="text-[15px] text-slate-400 py-4 text-center">
+          <p className="text-[15px] text-slate-400 py-3 text-center">
             Tidak ada tamu menginap pada tanggal ini.
           </p>
         ) : (
           <ul className="divide-y divide-slate-100 text-[15px]">
-            {bookingsOnSelectedDate.map((b) => {
-              const unit = units.find((u) => u.id === b.unit_id);
-              const label = isKostProperty
-                ? unit?.name || 'Kamar'
-                : currentProperty?.name || 'Vila';
-              return (
-                <li key={b.id} className="py-3 flex items-center justify-between gap-2.5">
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-900 truncate">
-                      {b.guest_name} • {label}
-                    </div>
-                    <div className="text-[13px] text-slate-500">
-                      {formatDate(b.check_in)} → {formatDate(b.check_out)} • {b.status}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {canEditBookings ? (
-                      <>
-                        {b.status === 'confirmed' && (
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateBookingStatus(b.id, 'checked_in')}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold"
-                          >
-                            Check-In
-                          </button>
-                        )}
-                        {b.status === 'checked_in' && (
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateBookingStatus(b.id, 'checked_out')}
-                            className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
-                          >
-                            Check-Out
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => openEditBookingModal(b)}
-                          className="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
-                          title="Edit reservasi"
-                        >
-                          <Icons.Edit size={15} />
-                        </button>
-                      </>
-                    ) : (
-                      <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
-                        {b.status}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+            {bookingsOnSelectedDate.map(renderBookingRow)}
+          </ul>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[15px] font-bold text-slate-800 capitalize">
+            Daftar Reservasi {calendarMeta.label}
+          </h3>
+          <span className="text-[13px] text-slate-400">
+            {bookingsInViewedMonth.length} data
+          </span>
+        </div>
+
+        {bookingsInViewedMonth.length === 0 ? (
+          <p className="text-[15px] text-slate-400 py-4 text-center">
+            Belum ada reservasi pada bulan ini.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100 text-[15px]">
+            {bookingsInViewedMonth.map(renderBookingRow)}
           </ul>
         )}
       </div>
@@ -3676,7 +3752,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Modal Edit Reservasi (disembunyikan sementara saat kalender edit terbuka) */}
+        {/* Modal Edit Reservasi */}
         {editingBooking && canEditBookings && !isEditingBookingDatePickerOpen && (
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
             <form
